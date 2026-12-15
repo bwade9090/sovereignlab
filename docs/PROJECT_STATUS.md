@@ -12,10 +12,12 @@ This page states the present and is edited in place. Git history is the log of h
 - **Next step:** the owner audits the probe sample listed in `data/benchmark/probes/README.md`.
   The next core pair or slice is not selected; the owner chooses it, and nothing is drafted or
   approved before that.
-- **Latest change:** on 2026-12-15 the owner approved a third manual capture of the Korea CLI
-  archive. It adds edition `202612`, which revises 34 of the 46 months from January 2023 to
-  October 2026 relative to `202611`. It stays archive-only until the owner admits it in a new
-  evidence version.
+- **Latest change:** on 2026-12-15 the owner admitted every capture through 2026-12-15 as
+  evidence version 3. It adds Korea CLI edition `202612`, which revises 34 of the 46 months from
+  January 2023 to October 2026 relative to `202611`. It also holds the first revised value seen
+  by any weekly ECOS/KOSIS capture: seasonally adjusted real GDP for 2026Q3 moved from 606,288.1
+  to 606,848.3 billion won between the 2026-12-07 and 2026-12-15 captures. Probe set v1 stays on
+  evidence v2.
 
 ## Benchmark core
 
@@ -52,8 +54,8 @@ What the remaining slots need before they can be authored:
   `kv-core-doc-04` and `kv-core-both-04` need the November 2024 outlook; `kv-core-doc-05` and
   `kv-core-both-05` need the May 2024 outlook. Each release first needs its official Korean and
   English manifests under ADR 0009, dated under ADR 0011, as its own reviewable unit.
-- `kv-core-data-05` and `kv-core-both-05` use OECD edition `202610` from evidence v2 as their
-  test-split data release, by the owner's choice on 2026-11-24 (ADR 0014). Its manifest and
+- `kv-core-data-05` and `kv-core-both-05` use OECD edition `202610`, admitted since evidence v2,
+  as their test-split data release, by the owner's choice on 2026-11-24 (ADR 0014). Its manifest and
   availability evidence are committed, so `kv-core-data-05` can be drafted once the owner selects
   it. The matrix's placeholder unit `reserved-future-data-release-test-01` and its intent are
   replaced in the owner's review of those pairs.
@@ -75,7 +77,10 @@ future-period records are abstentions and are reported as a family of their own.
 
 - **Audit:** pending. The charter requires a documented human audit of a sample; the probe README
   lists the 20 sampled pairs and the checks.
-- **Dev has no revision traps** until an edition newer than `202611` is admitted.
+- **Dev has no revision traps** in probe set v1, because evidence v2 has no edition newer than
+  `202611`. Evidence v3 admits `202612`, which meets a revisit trigger of ADR 0014: whether to
+  generate a probe set v2 from v3, and which split `202612` joins, are the owner's choices. Until
+  `202612` has a split, no core record or probe may use it.
 
 ## What exists
 
@@ -86,12 +91,13 @@ future-period records are abstentions and are reported as a family of their own.
 - **Weekly harvester** — `sovereignlab.harvest.weekly`, run by GitHub Actions; append-only.
 - **Availability ledger and fail-closed resolver** — `sovereignlab.vintage`, tool
   `resolve_stes_as_of`. Evidence v1 uses the 2026-07-17 Korea CLI archive (239 editions, through
-  `202607`); v2 uses the 2026-11-24 archive (242 editions, through `202611`). The 2026-12-15
-  archive (243 editions, through `202612`) is committed but not yet admitted.
+  `202607`), v2 the 2026-11-24 archive (242 editions, through `202611`), and v3 the 2026-12-15
+  archive (243 editions, through `202612`).
 - **Snapshot reader** — `sovereignlab.snapshots`, tool `read_snapshot_as_of`, over the 2026-07-17
-  ECOS/KOSIS captures (v1) or every weekly capture through 2026-11-23 (v2).
-- **Evidence versions** — v1 and v2 coexist (ADR 0013). Vintage records are checked against the
-  version whose ledger they name; other records and new work use v2.
+  ECOS/KOSIS captures (v1), every weekly capture through 2026-11-23 (v2), or every weekly capture
+  through 2026-12-15 (v3).
+- **Evidence versions** — v1, v2, and v3 coexist (ADR 0013). Vintage records are checked against
+  the version whose ledger they name; other records and new work use v3.
 - **Temporal retrieval** — `sovereignlab.retrieval`, tool `retrieve_temporal_documents`, over a
   synthetic bilingual corpus. Real report text is not committed or searchable.
 - **Document manifests** — the Bank of Korea May 2026 and November 2025 outlooks, Korean and
@@ -127,9 +133,8 @@ baseline suite, and the bounded tool loop (deferred to v1.1 by ADR 0008).
   2026-12-15 capture first saw it.
 - **Permanent gap:** none of the 16 scheduled runs from 2026-07-20 through 2026-11-02 committed a
   capture. Never backfill it, and disclose it wherever capture coverage is described.
-- **Archive-only:** captures after 2026-11-23, including the 2026-12-15 Korea CLI archive, are not
-  used by the tools or the benchmark until the owner admits them in evidence version 3 (ADRs 0010
-  and 0013).
+- **Archive-only:** captures newer than the 2026-12-15 ones are not used by the tools or the
+  benchmark until the owner admits them in a later evidence version (ADRs 0010 and 0013).
 - **If a scheduled run fails:** the capture step already retries once after ten minutes, so a
   failure email means both attempts failed. Diagnose it before the following Monday. Do not
   dispatch manually without the owner's authorization.
@@ -150,10 +155,12 @@ baseline suite, and the bounded tool loop (deferred to v1.1 by ADR 0008).
   for `win32` only, because a standard Windows Python has no IANA timezone database; keep it.
   Give large parametrized tests short explicit IDs, or Windows hits its environment-variable limit.
 - **Vintage coverage:** OECD edition codes do not encode release dates, so an edition can be
-  dated only if a capture saw it appear. Under v2 the resolver answers from 2026-07-08 to
-  2026-07-16 (`202607`), 2026-10-08 to 2026-11-08 (`202610`), and 2026-11-10 to 2026-11-22
-  (`202611`). It abstains from 2026-07-17 to 2026-10-07, the lasting cost of the capture gap, and
-  on 2026-11-09. The 329 editions before `202607` remain undated.
+  dated only if a capture saw it appear. Under v3 the resolver answers from 2026-07-08 to
+  2026-07-16 (`202607`), 2026-10-08 to 2026-11-08 (`202610`), 2026-11-10 to 2026-12-06
+  (`202611`), and 2026-12-08 to 2026-12-14 (`202612`). It abstains from 2026-07-17 to 2026-10-07,
+  the lasting cost of the capture gap, and on 2026-11-09 and 2026-12-07, each of which falls
+  between the last capture without the next edition and the first proof that it was out. The 329
+  editions before `202607` remain undated.
 
 ## Spend ledger
 
@@ -204,3 +211,5 @@ Approvals of individual benchmark pairs are in the table above. The other closed
 - 2026-12-15 — a manual dispatch of the weekly capture after the failed 2026-12-14 run, and a
   third manual Korea CLI capture, through edition `202612`, which ADR 0013 requires the owner to
   approve.
+- 2026-12-15 — evidence version 3, admitting every capture through 2026-12-15, including that
+  archive, under the rules of ADR 0013.

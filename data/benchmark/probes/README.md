@@ -23,9 +23,9 @@ Both commands print the composition below. There are two families, each asked as
   month is asked. A record is tagged `revision-trap` when any later edition in the admitted
   archive holds a different value for that month, so an answer taken from that edition is
   detectably wrong; otherwise it is tagged `unrevised`. The later editions include `202609`, which
-  no cutoff can select. Every trap pair but one also differs from the newest edition, `202611`:
-  May 2023 in edition `202607` was revised only in `202609`, and revised back in `202610`. These
-  266 records are the charter's tier-2 data-route items.
+  no cutoff can select. Every trap pair but one also differs from `202611`, the newest edition in
+  evidence version 2: May 2023 in edition `202607` was revised only in `202609`, and revised back
+  in `202610`. These 266 records are the charter's tier-2 data-route items.
 - **Future period** (route `abstain`). One of the two months after the edition's last month. The
   gold is abstention, because any number would come from a later vintage. This family goes beyond
   the charter's "data-route" wording, so report its 12 records as a family of their own.
@@ -61,9 +61,9 @@ for the core.
 - One series and three dated editions. The 329 editions before `202607` have no dated
   availability, and cutoffs from 2026-07-17 to 2026-10-07 abstain because of the capture gap
   (ADR 0013), so no probe uses them.
-- Dev has no revision traps yet, because no admitted edition is newer than `202611`. Probe set v1
-  stays pinned to evidence version 2; a later evidence version would yield a new probe set under
-  its own ID.
+- Dev has no revision traps, because evidence version 2 has no edition newer than `202611`.
+  Probe set v1 stays pinned to evidence version 2. Evidence version 3 admits `202612`; a probe set
+  built on it would take its own ID, once the owner assigns `202612` a split (ADR 0014).
 - The questions follow one template per family and language. They test cutoff and vintage
   discipline, not language understanding or document use.
 - Months before January 2023 exist in each edition but are not asked.

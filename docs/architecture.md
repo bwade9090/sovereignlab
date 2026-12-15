@@ -8,7 +8,7 @@ the code does. When this page and the code disagree, the code and its tests are 
 official sources ──► weekly capture ──► data/  (manifests, archives, ledgers, rights)
                                           │
                                           ▼
-                         evidence versions 1 and 2  (explicit, digest-pinned registries)
+                         evidence versions 1 to 3  (explicit, digest-pinned registries)
                                           │
         request ──► planner ──► dispatcher ──► three tools ──► evidence packet ──► trace
                                           ▲
@@ -78,6 +78,7 @@ to change what the tools can see, the owner admits a new version with a new ID a
 | --- | --- | --- | --- |
 | 1 | The 2026-07-17 ECOS GDP, ECOS current-account, and KOSIS CPI captures | The 2026-07-17 Korea CLI archive and both 2026-07-17 constraint captures and ledgers | 2026-07-17 (ADR 0010 calls these v1) |
 | 2 | Every weekly capture through 2026-11-23 | The 2026-11-24 Korea CLI archive and every constraint capture and ledger through 2026-11-23 | 2026-11-24 (ADR 0013) |
+| 3 | Every weekly capture through 2026-12-15 | The 2026-12-15 Korea CLI archive and every constraint capture and ledger through 2026-12-15 | 2026-12-15 (owner-approved under ADR 0013's rules) |
 
 The modules are `snapshots/registry.py`, `vintage/registry.py`, and, for the corpus
 `synthetic-temporal-retrieval-corpus-v1`, `retrieval/registry.py`. Loading a registry verifies
@@ -95,6 +96,11 @@ Answerable cutoffs by version:
   provably absent nor provably available (the cost of the weekly capture gap), and on 2026-11-09,
   inside the bracket that dates edition `202611`. `read_snapshot_as_of` uses the newest of the
   five captures taken by the cutoff.
+- **v3:** `resolve_stes_as_of` also answers from 2026-11-23 through 2026-12-06 (`202611`) and
+  from 2026-12-08 through 2026-12-14 (`202612`), and abstains on 2026-12-07, inside the bracket
+  that dates edition `202612`. Every earlier cutoff resolves as under v2. `read_snapshot_as_of`
+  uses the newest of the eight captures taken by the cutoff; the 2026-12-15 capture is the first
+  to hold a revised value, for 2026Q3 GDP.
 
 A newer version never changes the answer for an older cutoff: under v2, 2026-07-09 still selects
 edition `202607` and returns the same value as v1, only with v2's archive and ledger as its
@@ -219,8 +225,8 @@ availability ledger, so a record whose tool expectation names a ledger belongs t
 whose active ledger that is; every other record is checked against the latest version, which
 must still reproduce it. New records should cite the latest version. Approved records are not
 migrated when a new version is admitted: `kv-core-data-01` and `kv-core-both-01` stay on v1. The
-abstention rationale of `kv-core-abstain-05` describes v1's frontier; under v2 the same cutoff
-still abstains, because editions `202608`–`202610` are unresolved there.
+abstention rationale of `kv-core-abstain-05` describes v1's frontier; under v2 and v3 the same
+cutoff still abstains, because editions `202608`–`202610` are unresolved there.
 
 `tests/benchmark/test_core.py` checks every committed record generically: it fills its matrix
 slot, carries the owner's review, forms a valid `BenchmarkBundle` with its evidence (no
@@ -240,7 +246,8 @@ makes an answer from that edition detectably wrong.
 
 Each edition is one evidence group in one split: `202607` train, `202611` dev, `202610` test. The
 same holds for the core, whose reserved test-split data release is edition `202610`; a core record
-may use an OECD edition only in that edition's probe split. Probes stay drafts, and the documented
+may use an OECD edition only in that edition's probe split. Edition `202612`, admitted in v3, has
+no split until the owner assigns one. Probes stay drafts, and the documented
 human audit of a sample is pending; see the [probe README](../data/benchmark/probes/README.md).
 `tests/benchmark/test_probes.py` checks exact regeneration, the composition, one valid
 `BenchmarkBundle`, and that the typed tool dispatcher reproduces every data probe.
