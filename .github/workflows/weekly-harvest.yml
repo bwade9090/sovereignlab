@@ -60,4 +60,7 @@ jobs:
             exit 0
           fi
           git commit -m "data: capture weekly KOR-RTD snapshot"
+          # A run can start hours late, so main may have moved since checkout. The capture only
+          # adds new timestamped files, so it rebases cleanly onto whatever was pushed meanwhile.
+          git pull --rebase origin main
           git push

@@ -42,8 +42,10 @@ ECOS/KOSIS series, then writes one manifest per payload and a new availability l
 append-only: a capture never overwrites an existing path, and file names carry the capture
 timestamp. Nothing is written until every request has succeeded, so when a capture fails without
 writing anything, the workflow runs it once more after ten minutes. The workflow commits a capture
-after `tests/test_committed_data.py` and the harvester tests pass. No scheduled capture was
-committed between 2026-07-20 and 2026-11-02; that gap is permanent (ADR 0010).
+after `tests/test_committed_data.py` and the harvester tests pass, and rebases it onto `main`
+before pushing, so a push made while the run is in progress does not cost the capture. No
+scheduled capture was committed between 2026-07-20 and 2026-11-02; that gap is permanent
+(ADR 0010).
 
 **Edition-availability ledger.** OECD edition codes such as `202607` name a month, not a release
 instant, so the edition a past cutoff could see has to be proven. Each ledger lists every edition

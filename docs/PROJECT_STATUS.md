@@ -113,7 +113,8 @@ baseline suite, and the bounded tool loop (deferred to v1.1 by ADR 0008).
   Since November GitHub has started scheduled runs 7 to 15 hours late, so a run can land in the
   Korean night; manifests record the real capture time.
 - **Gate:** a capture is committed when `tests/test_committed_data.py` and the harvester tests
-  pass on the runner.
+  pass on the runner. The commit is rebased onto `main` before it is pushed, so pushing to `main`
+  during a run is safe.
 - **Captures:** weekly since 2026-11-02 (`fe4f9a9`, an owner-authorized manual dispatch); the
   first scheduled run to succeed was 2026-11-09 (`807e713`). The scheduled run of 2026-12-14
   started at 02:20 KST on 12-15 and could not connect to KOSIS for three minutes, so it committed
