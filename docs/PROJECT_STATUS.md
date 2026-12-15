@@ -12,11 +12,10 @@ This page states the present and is edited in place. Git history is the log of h
 - **Next step:** the owner audits the probe sample listed in `data/benchmark/probes/README.md`.
   The next core pair or slice is not selected; the owner chooses it, and nothing is drafted or
   approved before that.
-- **Latest change:** on 2026-11-24 the tier-2 probe set v1 was generated from evidence version 2
-  (ADR 0014), split by OECD edition. The owner chose edition `202610` for test, which also makes
-  it the core's reserved test-split data release. Earlier that day the owner admitted evidence
-  version 2 (ADR 0013), whose May 2026 Korea CLI is 102.66 as of 2026-07-09 and 102.29 as of
-  2026-11-10: the project's first ledger-proven revision.
+- **Latest change:** on 2026-12-15 the owner approved a third manual capture of the Korea CLI
+  archive. It adds edition `202612`, which revises 34 of the 46 months from January 2023 to
+  October 2026 relative to `202611`. It stays archive-only until the owner admits it in a new
+  evidence version.
 
 ## Benchmark core
 
@@ -87,7 +86,8 @@ future-period records are abstentions and are reported as a family of their own.
 - **Weekly harvester** — `sovereignlab.harvest.weekly`, run by GitHub Actions; append-only.
 - **Availability ledger and fail-closed resolver** — `sovereignlab.vintage`, tool
   `resolve_stes_as_of`. Evidence v1 uses the 2026-07-17 Korea CLI archive (239 editions, through
-  `202607`); v2 uses the 2026-11-24 archive (242 editions, through `202611`).
+  `202607`); v2 uses the 2026-11-24 archive (242 editions, through `202611`). The 2026-12-15
+  archive (243 editions, through `202612`) is committed but not yet admitted.
 - **Snapshot reader** — `sovereignlab.snapshots`, tool `read_snapshot_as_of`, over the 2026-07-17
   ECOS/KOSIS captures (v1) or every weekly capture through 2026-11-23 (v2).
 - **Evidence versions** — v1 and v2 coexist (ADR 0013). Vintage records are checked against the
@@ -127,8 +127,9 @@ baseline suite, and the bounded tool loop (deferred to v1.1 by ADR 0008).
   2026-12-15 capture first saw it.
 - **Permanent gap:** none of the 16 scheduled runs from 2026-07-20 through 2026-11-02 committed a
   capture. Never backfill it, and disclose it wherever capture coverage is described.
-- **Archive-only:** captures after 2026-11-23 are not used by the tools or the benchmark until
-  the owner admits them in evidence version 3 (ADRs 0010 and 0013).
+- **Archive-only:** captures after 2026-11-23, including the 2026-12-15 Korea CLI archive, are not
+  used by the tools or the benchmark until the owner admits them in evidence version 3 (ADRs 0010
+  and 0013).
 - **If a scheduled run fails:** the capture step already retries once after ten minutes, so a
   failure email means both attempts failed. Diagnose it before the following Monday. Do not
   dispatch manually without the owner's authorization.
@@ -200,3 +201,6 @@ Approvals of individual benchmark pairs are in the table above. The other closed
 - 2026-11-24 — the tier-2 probe generator, with probes split by OECD edition: `202607` train,
   `202610` test, and `202611` dev. Choosing `202610` for test also made it the core's reserved
   test-split data release (ADR 0014).
+- 2026-12-15 — a manual dispatch of the weekly capture after the failed 2026-12-14 run, and a
+  third manual Korea CLI capture, through edition `202612`, which ADR 0013 requires the owner to
+  approve.
