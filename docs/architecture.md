@@ -40,9 +40,10 @@ amplitude-adjusted CLI (`KOR.M.LI_AA.IX._T`). Everything else is metadata-only.
 every Monday) fetches the OECD STES availability and content constraints and the three approved
 ECOS/KOSIS series, then writes one manifest per payload and a new availability ledger. Writes are
 append-only: a capture never overwrites an existing path, and file names carry the capture
-timestamp. The workflow commits a capture after `tests/test_committed_data.py` and the harvester
-tests pass. No scheduled capture was committed between 2026-07-20 and 2026-11-02; that gap is
-permanent (ADR 0010).
+timestamp. Nothing is written until every request has succeeded, so when a capture fails without
+writing anything, the workflow runs it once more after ten minutes. The workflow commits a capture
+after `tests/test_committed_data.py` and the harvester tests pass. No scheduled capture was
+committed between 2026-07-20 and 2026-11-02; that gap is permanent (ADR 0010).
 
 **Edition-availability ledger.** OECD edition codes such as `202607` name a month, not a release
 instant, so the edition a past cutoff could see has to be proven. Each ledger lists every edition

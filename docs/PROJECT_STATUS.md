@@ -110,20 +110,27 @@ baseline suite, and the bounded tool loop (deferred to v1.1 by ADR 0008).
 ## Weekly capture
 
 - **Schedule:** `.github/workflows/weekly-harvest.yml`, Mondays 02:17 UTC, plus manual dispatch.
-  GitHub often starts scheduled runs several hours late; manifests record the real capture time.
+  Since November GitHub has started scheduled runs 7 to 15 hours late, so a run can land in the
+  Korean night; manifests record the real capture time.
 - **Gate:** a capture is committed when `tests/test_committed_data.py` and the harvester tests
   pass on the runner.
 - **Captures:** weekly since 2026-11-02 (`fe4f9a9`, an owner-authorized manual dispatch); the
-  first scheduled run to succeed was 2026-11-09 (`807e713`). Git history lists every capture.
-- **First observed OECD edition rollover:** the 2026-11-16 capture first saw edition `202611`,
-  absent at 2026-11-09T09:45Z and available by 2026-11-10T12:57Z. Charter §7 calls this the
+  first scheduled run to succeed was 2026-11-09 (`807e713`). The scheduled run of 2026-12-14
+  started at 02:20 KST on 12-15 and could not connect to KOSIS for three minutes, so it committed
+  nothing. That week's capture was taken on 2026-12-15 by an owner-authorized manual dispatch
+  (`26ba5ae`), with its real timestamp. Git history lists every capture.
+- **OECD edition rollovers:** edition `202611` was absent at 2026-11-09T09:45Z and available by
+  2026-11-10T12:57Z; the 2026-11-16 capture first saw it. Charter §7 calls this first rollover the
   primary live event; its 48-hour cited-note target was missed because nothing watched for it.
+  Edition `202612` was absent at 2026-12-07T11:29Z and available by 2026-12-08T12:58Z; the
+  2026-12-15 capture first saw it.
 - **Permanent gap:** none of the 16 scheduled runs from 2026-07-20 through 2026-11-02 committed a
   capture. Never backfill it, and disclose it wherever capture coverage is described.
 - **Archive-only:** captures after 2026-11-23 are not used by the tools or the benchmark until
   the owner admits them in evidence version 3 (ADRs 0010 and 0013).
-- **If a scheduled run fails:** diagnose it before the following Monday. Do not dispatch manually
-  without the owner's authorization.
+- **If a scheduled run fails:** the capture step already retries once after ten minutes, so a
+  failure email means both attempts failed. Diagnose it before the following Monday. Do not
+  dispatch manually without the owner's authorization.
 
 ## Blockers and environment notes
 
