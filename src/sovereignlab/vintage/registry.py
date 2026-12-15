@@ -344,6 +344,23 @@ COMMITTED_STES_REGISTRIES = {
             "20261123t104316607555z",
         ),
     ),
+    # v3: the 2026-12-15 archive and every ledger through 2026-12-15, admitted on 2026-12-15.
+    3: StesRegistryVersion(
+        registry_id="kor-rtd-stes-resolver-registry-v3",
+        descriptor_sha256="83b0789ef97b28d7dca238fffd127a0ae133c844127acf2d4dc90a1b5066eab1",
+        cli_archive_token="20261215t072758410784z",
+        capture_tokens=(
+            "20260717t101906273935z",
+            "20260717t115242998550z",
+            "20261102t101403605391z",
+            "20261109t094531475775z",
+            "20261116t093708472330z",
+            "20261123t104316607555z",
+            "20261130t113154426694z",
+            "20261207t112953086910z",
+            "20261215t070548400119z",
+        ),
+    ),
 }
 
 

@@ -47,6 +47,11 @@ def registry_v2() -> SnapshotRegistry:
     return load_committed_snapshot_registry(REPOSITORY_ROOT, version=2)
 
 
+@pytest.fixture(scope="module")
+def registry_v3() -> SnapshotRegistry:
+    return load_committed_snapshot_registry(REPOSITORY_ROOT, version=3)
+
+
 def _read(
     registry: SnapshotRegistry,
     binding: SnapshotSeriesBinding,
@@ -395,3 +400,71 @@ def test_v2_sees_a_month_only_from_the_capture_that_first_held_it(
         assert result.payload is not None
         assert result.payload.observation.raw_value == expected
         assert result.payload.source_retrieved_at.date() <= as_of
+
+
+# --- evidence v3: every weekly capture through 2026-12-15 ------------------------------------
+
+
+def test_v3_admits_every_weekly_capture_and_pins_its_digest(registry_v3: SnapshotRegistry) -> None:
+    assert registry_v3.descriptor_sha256 == COMMITTED_SNAPSHOT_REGISTRIES[3].descriptor_sha256
+    assert {len(entry.artifacts) for entry in registry_v3.entries} == {8}
+
+
+@pytest.mark.parametrize("as_of", [CAPTURE_DAY, date(2026, 11, 9), date(2026, 11, 29)])
+def test_v3_answers_cutoffs_before_its_new_captures_exactly_as_v2(
+    registry_v2: SnapshotRegistry,
+    registry_v3: SnapshotRegistry,
+    as_of: date,
+) -> None:
+    for binding, period in (
+        (ECOS_GDP_BINDING, "2026Q3"),
+        (ECOS_CURRENT_ACCOUNT_BINDING, "202609"),
+        (KOSIS_CPI_BINDING, "202606"),
+    ):
+        assert _read(registry_v3, binding, period, as_of) == _read(
+            registry_v2, binding, period, as_of
+        )
+
+
+@pytest.mark.parametrize(
+    ("as_of", "expected"),
+    [
+        (date(2026, 12, 14), "606288.1"),
+        # The 2026-12-15 capture is the first to hold a revised value for any committed series.
+        (date(2026, 12, 15), "606848.3"),
+    ],
+)
+def test_v3_answers_a_revised_quarter_from_the_newest_capture_by_the_cutoff(
+    registry_v3: SnapshotRegistry,
+    as_of: date,
+    expected: str,
+) -> None:
+    result = _read(registry_v3, ECOS_GDP_BINDING, "2026Q3", as_of=as_of)
+
+    assert result.payload is not None
+    assert result.payload.observation.raw_value == expected
+
+
+@pytest.mark.parametrize(
+    ("binding", "period", "last_missing", "first_held", "value"),
+    [
+        (KOSIS_CPI_BINDING, "202611", date(2026, 12, 6), date(2026, 12, 7), "120.4"),
+        (ECOS_CURRENT_ACCOUNT_BINDING, "202610", date(2026, 12, 14), date(2026, 12, 15), "49284.6"),
+    ],
+)
+def test_v3_sees_a_month_only_from_the_capture_that_first_held_it(
+    registry_v3: SnapshotRegistry,
+    binding: SnapshotSeriesBinding,
+    period: str,
+    last_missing: date,
+    first_held: date,
+    value: str,
+) -> None:
+    missing = _read(registry_v3, binding, period, as_of=last_missing)
+    held = _read(registry_v3, binding, period, as_of=first_held)
+
+    assert missing.abstention is not None
+    assert missing.abstention.reason_code == "missing_selected_row"
+    assert held.payload is not None
+    assert held.payload.observation.raw_value == value
+    assert held.payload.source_retrieved_at.date() == first_held

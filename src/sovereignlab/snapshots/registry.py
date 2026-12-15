@@ -246,6 +246,21 @@ COMMITTED_SNAPSHOT_REGISTRIES = {
             "20261123t104316607555z",
         ),
     ),
+    # v3: every weekly capture through 2026-12-15, admitted by the owner on 2026-12-15.
+    3: SnapshotRegistryVersion(
+        registry_id="kor-rtd-latest-only-snapshot-registry-v3",
+        descriptor_sha256="bc42ff243affcb97938074a0839846a5c720d55fd31299d1e5cbafe27dddd472",
+        capture_tokens=(
+            "20260717t115242998550z",
+            "20261102t101403605391z",
+            "20261109t094531475775z",
+            "20261116t093708472330z",
+            "20261123t104316607555z",
+            "20261130t113154426694z",
+            "20261207t112953086910z",
+            "20261215t070548400119z",
+        ),
+    ),
 }
 
 

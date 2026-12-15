@@ -3,7 +3,7 @@
 import hashlib
 import json
 import shutil
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -37,6 +37,8 @@ CLI_SOURCE_ID = "oecd-stes-cli-kor-li-aa-20260717t115302688498z"
 LEDGER_ID = "oecd-stes-ledger-20260717t115242998550z"
 V2_CLI_SOURCE_ID = "oecd-stes-cli-kor-li-aa-20261124t010648941132z"
 V2_LEDGER_ID = "oecd-stes-ledger-20261123t104316607555z"
+V3_CLI_SOURCE_ID = "oecd-stes-cli-kor-li-aa-20261215t072758410784z"
+V3_LEDGER_ID = "oecd-stes-ledger-20261215t070548400119z"
 _CSV_HEADER = "REF_AREA,FREQ,MEASURE,UNIT_MEASURE,ACTIVITY,EDITION,TIME_PERIOD,OBS_VALUE"
 
 
@@ -48,6 +50,11 @@ def registry() -> StesRegistry:
 @pytest.fixture(scope="module")
 def registry_v2() -> StesRegistry:
     return load_committed_stes_registry(REPOSITORY_ROOT, version=2)
+
+
+@pytest.fixture(scope="module")
+def registry_v3() -> StesRegistry:
+    return load_committed_stes_registry(REPOSITORY_ROOT, version=3)
 
 
 def _resolve(
@@ -303,3 +310,85 @@ def test_v2_has_no_month_before_an_edition_published_it(registry_v2: StesRegistr
     evidence = _resolve(registry_v2, date(2026, 11, 10), period="2026-10").payload
     assert evidence is not None
     assert evidence.observation.raw_value == "101.98"
+
+
+# --- evidence v3: the 2026-12-15 archive and the ledgers through 2026-12-15 -----------------
+
+
+def test_v3_admits_the_december_archive_and_ledgers(registry_v3: StesRegistry) -> None:
+    assert registry_v3.descriptor_sha256 == COMMITTED_STES_REGISTRIES[3].descriptor_sha256
+    assert registry_v3.active_ledger.ledger_id == V3_LEDGER_ID
+    summary = registry_v3.entry_for(CLI_STES_BINDING.scope).archive_summary
+    assert summary is not None
+    assert (summary.first_edition, summary.last_edition) == ("200604", "202612")
+
+
+def test_v3_keeps_every_v2_answer(registry_v2: StesRegistry, registry_v3: StesRegistry) -> None:
+    # Every cutoff before v2's last capture day resolves to the same edition and value, or to
+    # the same abstention, under both versions.
+    day = date(2026, 7, 1)
+    while day < date(2026, 11, 23):
+        old, new = _resolve(registry_v2, day), _resolve(registry_v3, day)
+        if old.payload is None:
+            assert _reason(new) == _reason(old), day
+        else:
+            assert new.payload is not None, day
+            assert (new.payload.selected_edition, new.payload.observation) == (
+                old.payload.selected_edition,
+                old.payload.observation,
+            ), day
+        day += timedelta(days=1)
+
+
+@pytest.mark.parametrize(
+    ("as_of", "edition", "value"),
+    [
+        (date(2026, 10, 8), "202610", "102.53"),
+        (date(2026, 11, 10), "202611", "102.22"),
+        # v2 ends on 2026-11-22; v3 answers from edition 202611 through 2026-12-06.
+        (date(2026, 11, 23), "202611", "102.22"),
+        (date(2026, 12, 6), "202611", "102.22"),
+        (date(2026, 12, 8), "202612", "101.9"),
+        (date(2026, 12, 14), "202612", "101.9"),
+    ],
+)
+def test_v3_answers_september_2026_from_the_edition_available_at_each_cutoff(
+    registry_v3: StesRegistry,
+    as_of: date,
+    edition: str,
+    value: str,
+) -> None:
+    # September 2026 has a different value in each of the three editions that contain it.
+    evidence = _resolve(registry_v3, as_of, period="2026-09").payload
+
+    assert evidence is not None
+    assert (evidence.selected_edition, evidence.observation.raw_value) == (edition, value)
+    assert (evidence.source_id, evidence.ledger_id) == (V3_CLI_SOURCE_ID, V3_LEDGER_ID)
+
+
+@pytest.mark.parametrize(
+    ("as_of", "reason"),
+    [
+        # Edition 202612 was absent at 11:29 UTC on 2026-12-07 and available by 12:58 UTC on
+        # 2026-12-08, so the end of 2026-12-07 in Seoul falls inside that window.
+        (date(2026, 12, 7), "unresolved_newer_edition"),
+        # The newest ledger was captured mid-day on 2026-12-15.
+        (date(2026, 12, 15), "cutoff_beyond_complete_through"),
+    ],
+)
+def test_v3_abstains_where_availability_is_unproven(
+    registry_v3: StesRegistry,
+    as_of: date,
+    reason: str,
+) -> None:
+    assert _reason(_resolve(registry_v3, as_of)) == reason
+
+
+def test_v3_has_no_month_before_an_edition_published_it(registry_v3: StesRegistry) -> None:
+    # Edition 202611 ends at October 2026; November first appears in edition 202612.
+    assert _reason(_resolve(registry_v3, date(2026, 12, 6), period="2026-11")) == (
+        "missing_selected_row"
+    )
+    evidence = _resolve(registry_v3, date(2026, 12, 8), period="2026-11").payload
+    assert evidence is not None
+    assert evidence.observation.raw_value == "101.28"
