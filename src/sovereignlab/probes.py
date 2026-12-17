@@ -9,13 +9,14 @@ Two families, each as a Korean/English pair:
 - *future period*: a month that the newest available edition did not yet contain. The gold is
   abstention, since any number would come from a later vintage.
 
-Cutoffs come from the availability ledger and every gold from a resolver call, so the probe set
+Cutoffs come from the availability ledger and every gold from a resolver call, so each probe set
 regenerates byte for byte from committed evidence (``scripts/generate_probes.py``).
 """
 
 import csv
 import io
 import json
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -41,10 +42,6 @@ from sovereignlab.vintage import (
     load_committed_stes_registry,
 )
 
-PROBE_SET_ID = "kv-probes-oecd-cli-v1"
-PROBE_SET_PATH = Path("data/benchmark/probes") / f"{PROBE_SET_ID}.jsonl"
-EVIDENCE_VERSION = 2
-GENERATED_AT = datetime(2026, 11, 24, tzinfo=UTC)
 GENERATOR = "sovereignlab probe generator v1"
 # Months asked per edition: every month from FIRST_PERIOD to the edition's last month, then the
 # FUTURE_MONTHS months that the edition did not yet contain.
@@ -57,6 +54,42 @@ EDITION_SPLITS = {
     "202610": BenchmarkSplit.TEST,
     "202611": BenchmarkSplit.DEVELOPMENT,
 }
+
+
+@dataclass(frozen=True)
+class ProbeSet:
+    """One probe set: the evidence version it is generated from, and when."""
+
+    probe_set_id: str
+    evidence_version: int
+    generated_at: datetime
+    # Answerable editions that get no questions and no split. They only mark revision traps in
+    # the older editions (ADR 0015).
+    reference_editions: tuple[str, ...] = ()
+
+    @property
+    def path(self) -> Path:
+        """Return the committed file, relative to the repository root."""
+
+        return Path("data/benchmark/probes") / f"{self.probe_set_id}.jsonl"
+
+
+PROBE_SETS = {
+    # v1 (ADR 0014): frozen and superseded by v2; it still regenerates from evidence version 2.
+    1: ProbeSet(
+        probe_set_id="kv-probes-oecd-cli-v1",
+        evidence_version=2,
+        generated_at=datetime(2026, 11, 24, tzinfo=UTC),
+    ),
+    # v2 (ADR 0015): the set in use, frozen for evaluation until baseline results are recorded.
+    2: ProbeSet(
+        probe_set_id="kv-probes-oecd-cli-v2",
+        evidence_version=3,
+        generated_at=datetime(2026, 12, 17, tzinfo=UTC),
+        reference_editions=("202612",),
+    ),
+}
+CURRENT_PROBE_SET = PROBE_SETS[2]
 
 _MONTHS_EN = (
     "January",
@@ -95,15 +128,17 @@ def answerable_windows(ledger: EditionAvailabilityLedger) -> dict[str, tuple[dat
     return {edition: tuple(days) for edition, days in windows.items()}
 
 
-def generate_probe_records(repository_root: Path) -> tuple[BenchmarkRecord, ...]:
-    """Build every probe from the admitted evidence version, computing each gold by a tool call."""
+def generate_probe_records(
+    repository_root: Path, probe_set: ProbeSet
+) -> tuple[BenchmarkRecord, ...]:
+    """Build every probe of one set from its evidence version, each gold by a tool call."""
 
-    registry = load_committed_stes_registry(repository_root, version=EVIDENCE_VERSION)
+    registry = load_committed_stes_registry(repository_root, version=probe_set.evidence_version)
     archive = registry.entry_for(CLI_STES_BINDING.scope).data_artifact
     assert archive is not None  # the CLI is the one STES series with approved raw data
     values = _edition_values(archive.archive_bytes)
     windows = answerable_windows(registry.active_ledger)
-    if set(windows) != set(EDITION_SPLITS):
+    if set(windows) != {*EDITION_SPLITS, *probe_set.reference_editions}:
         raise RuntimeError(f"answerable editions changed: {sorted(windows)}")
 
     records: list[BenchmarkRecord] = []
@@ -131,6 +166,7 @@ def generate_probe_records(repository_root: Path) -> tuple[BenchmarkRecord, ...]
                     last_period=months[-1],
                     future=future,
                     revised=any(value != values[edition].get(period) for value in later),
+                    annotated_at=probe_set.generated_at,
                 )
             )
     return tuple(records)
@@ -157,6 +193,7 @@ def _probe_pair(
     last_period: str,
     future: bool,
     revised: bool,
+    annotated_at: datetime,
 ) -> tuple[BenchmarkRecord, BenchmarkRecord]:
     family = "future" if future else "asof"
     pair_id = f"kv-probe-cli-{family}-{edition}-{period}"
@@ -184,7 +221,7 @@ def _probe_pair(
         "annotation": AnnotationProvenance(
             status=AnnotationStatus.DRAFT,
             annotated_by=GENERATOR,
-            annotated_at=GENERATED_AT,
+            annotated_at=annotated_at,
         ),
     }
     questions = {
