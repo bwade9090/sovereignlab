@@ -41,4 +41,8 @@ Accepted records are not silently rewritten. Supersede them with a new ADR and c
 - [0013 — Admit captures through 2026-11-23 as evidence version 2](0013-admit-captures-through-2026-11-23.md)
   — **accepted 2026-11-24 (owner-approved second CLI capture and registry admission)**
 - [0014 — Tier-2 probe set v1 and the edition split](0014-tier-2-probe-set-and-edition-split.md)
-  — **accepted 2026-11-24 (owner-requested generator; owner chose test = `202610`); audit pending**
+  — **accepted 2026-11-24 (owner-requested generator; owner chose test = `202610`); audit target
+  and newer-edition trigger amended by ADR 0015**
+- [0015 — Probe set v2 on evidence version 3, and a probe freeze](0015-probe-set-v2-and-probe-freeze.md)
+  — **accepted 2026-12-17 (owner-approved; amends ADR 0014 decision 6 and a revisit trigger);
+  audit pending**

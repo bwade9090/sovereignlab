@@ -7,17 +7,15 @@ This page states the present and is edited in place. Git history is the log of h
 - **Milestone:** M2 — benchmark and baselines (charter v2.5 §7). The M1b week-1 gate passed on
   2026-07-18.
 - **Approved core:** 26 of 40 records (13 of 20 Korean/English pairs). No draft is pending.
-- **Tier-2 probes:** 266 as-of value records and 12 future-period records in probe set v1,
+- **Tier-2 probes:** 266 as-of value records and 12 future-period records in probe set v2,
   counted apart from the core. The owner's audit of the sample is pending.
 - **Next step:** the owner audits the probe sample listed in `data/benchmark/probes/README.md`.
   The next core pair or slice is not selected; the owner chooses it, and nothing is drafted or
   approved before that.
-- **Latest change:** on 2026-12-15 the owner admitted every capture through 2026-12-15 as
-  evidence version 3. It adds Korea CLI edition `202612`, which revises 34 of the 46 months from
-  January 2023 to October 2026 relative to `202611`. It also holds the first revised value seen
-  by any weekly ECOS/KOSIS capture: seasonally adjusted real GDP for 2026Q3 moved from 606,288.1
-  to 606,848.3 billion won between the 2026-12-07 and 2026-12-15 captures. Probe set v1 stays on
-  evidence v2.
+- **Latest change:** on 2026-12-17 the owner approved probe set v2 (ADR 0015), generated from
+  evidence v3. It keeps v1's 278 questions and split. Its revision traps rise from 124 to 230 of
+  266: dev goes from none to 68, and test from 40 to 78. Edition `202612` gets no questions; it
+  only marks traps. Probe set v1 stays committed and frozen.
 
 ## Benchmark core
 
@@ -62,25 +60,27 @@ What the remaining slots need before they can be authored:
 
 ## Tier-2 probes
 
-Probe set v1, `data/benchmark/probes/kv-probes-oecd-cli-v1.jsonl` (ADR 0014), is machine-generated
-from evidence v2. It is never counted with the core.
+Probe set v2, `data/benchmark/probes/kv-probes-oecd-cli-v2.jsonl` (ADR 0015), is machine-generated
+from evidence v3. It is never counted with the core. Probe set v1 (ADR 0014), generated from
+evidence v2, stays committed and frozen but is superseded.
 
 | Edition | Split | As-of value | Revision traps among them | Future period |
 | --- | --- | ---: | ---: | ---: |
 | `202607` | train | 84 | 84 | 4 |
-| `202610` | test | 90 | 40 | 4 |
-| `202611` | dev | 92 | 0 | 4 |
+| `202610` | test | 90 | 78 | 4 |
+| `202611` | dev | 92 | 68 | 4 |
 
 Counts are records, half Korean and half English; `python scripts/generate_probes.py --check`
 prints them. The 266 as-of value records are the charter's tier-2 data-route items. The 12
 future-period records are abstentions and are reported as a family of their own.
 
 - **Audit:** pending. The charter requires a documented human audit of a sample; the probe README
-  lists the 20 sampled pairs and the checks.
-- **Dev has no revision traps** in probe set v1, because evidence v2 has no edition newer than
-  `202611`. Evidence v3 admits `202612`, which meets a revisit trigger of ADR 0014: whether to
-  generate a probe set v2 from v3, and which split `202612` joins, are the owner's choices. Until
-  `202612` has a split, no core record or probe may use it.
+  lists the 20 sampled pairs and the checks. ADR 0015 moved the audit from v1 to v2, and the sample
+  names the same pairs.
+- **Edition `202612`** has no split. It only marks revision traps in the older editions, so no core
+  record or probe may use it.
+- **Frozen:** no new probe set is generated before baseline results on v2 are recorded, even when
+  a newer evidence version is admitted.
 
 ## What exists
 
@@ -131,6 +131,9 @@ baseline suite, and the bounded tool loop (deferred to v1.1 by ADR 0008).
   primary live event; its 48-hour cited-note target was missed because nothing watched for it.
   Edition `202612` was absent at 2026-12-07T11:29Z and available by 2026-12-08T12:58Z; the
   2026-12-15 capture first saw it.
+- **Revisions:** no ECOS or KOSIS capture held a revised value until 2026-12-15, when seasonally
+  adjusted real GDP for 2026Q3 read 606,848.3 billion won against 606,288.1 in the 2026-12-07
+  capture. Every other change between captures has been a newly added month.
 - **Permanent gap:** none of the 16 scheduled runs from 2026-07-20 through 2026-11-02 committed a
   capture. Never backfill it, and disclose it wherever capture coverage is described.
 - **Archive-only:** captures newer than the 2026-12-15 ones are not used by the tools or the
@@ -213,3 +216,5 @@ Approvals of individual benchmark pairs are in the table above. The other closed
   approve.
 - 2026-12-15 — evidence version 3, admitting every capture through 2026-12-15, including that
   archive, under the rules of ADR 0013.
+- 2026-12-17 — probe set v2 from evidence v3, with edition `202612` used only to mark revision
+  traps, the audit moved to v2, and v2 frozen until baseline results are recorded (ADR 0015).

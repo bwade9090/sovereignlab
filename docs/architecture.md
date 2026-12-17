@@ -235,21 +235,23 @@ splits), and each tool expectation is reproduced by running the real tool.
 
 ### Tier-2 probes
 
-`sovereignlab.probes` generates `data/benchmark/probes/kv-probes-oecd-cli-v1.jsonl` from evidence
-v2 (ADR 0014). It holds Korean/English pairs about Korea's CLI. An *as-of value* pair asks for one
-month as of a cutoff (route `data`). A *future period* pair asks for a month that the edition
-available at the cutoff did not yet contain (route `abstain`). Every cutoff is a day on which the
-ledger selects the pair's edition. Every gold is the resolver's result for the record's exact
-arguments, so `scripts/generate_probes.py --check` regenerates the file byte for byte. An as-of
-value pair is tagged `revision-trap` when a later admitted edition holds a different value, which
-makes an answer from that edition detectably wrong.
+`sovereignlab.probes` generates `data/benchmark/probes/kv-probes-oecd-cli-v2.jsonl` from evidence
+v3 (ADRs 0014 and 0015). It holds Korean/English pairs about Korea's CLI. An *as-of value* pair
+asks for one month as of a cutoff (route `data`). A *future period* pair asks for a month that the
+edition available at the cutoff did not yet contain (route `abstain`). Every cutoff is a day on
+which the ledger selects the pair's edition. Every gold is the resolver's result for the record's
+exact arguments, so `scripts/generate_probes.py --check` regenerates the file byte for byte. An
+as-of value pair is tagged `revision-trap` when a later admitted edition holds a different value,
+which makes an answer from that edition detectably wrong.
 
-Each edition is one evidence group in one split: `202607` train, `202611` dev, `202610` test. The
-same holds for the core, whose reserved test-split data release is edition `202610`; a core record
-may use an OECD edition only in that edition's probe split. Edition `202612`, admitted in v3, has
-no split until the owner assigns one. Probes stay drafts, and the documented
-human audit of a sample is pending; see the [probe README](../data/benchmark/probes/README.md).
-`tests/benchmark/test_probes.py` checks exact regeneration, the composition, one valid
+Each asked edition is one evidence group in one split: `202607` train, `202611` dev, `202610`
+test. The same holds for the core, whose reserved test-split data release is edition `202610`; a
+core record may use an OECD edition only in that edition's probe split. Edition `202612` has no
+split: it only marks revision traps. Probe set v1, generated from evidence v2, stays committed and
+must still regenerate, but v2 supersedes it, and no new set is generated before baseline results
+on v2 are recorded. Probes stay drafts, and the documented human audit of a sample is pending; see
+the [probe README](../data/benchmark/probes/README.md). `tests/benchmark/test_probes.py` checks
+that every committed set regenerates, and for the current set the composition, one valid
 `BenchmarkBundle`, and that the typed tool dispatcher reproduces every data probe.
 
 ## 6. Public contracts
