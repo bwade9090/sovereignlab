@@ -1,6 +1,5 @@
 """Repository-level offline fixtures shared across the test suite."""
 
-import json
 import shutil
 from datetime import timedelta
 from pathlib import Path
@@ -21,25 +20,6 @@ _REPLAYED_ARCHIVE_PREFIXES = {
     "/301Y017/": "ecos/ecos-301y017-sa000-",
     "statisticsParameterData.do": "kosis/kosis-101-dt-1m25003-t-t10-",
 }
-# Until the first capture of the 2025=100 KOSIS table is committed, a one-row response in its exact
-# shape stands in for its newest archive (ADR 0016).
-_KOSIS_FIRST_RESPONSE = json.dumps(
-    [
-        {
-            "ORG_ID": "101",
-            "TBL_ID": "DT_1M25003",
-            "TBL_NM": "소비자물가지수(2025\uff1d100)",
-            "ITM_ID": "T",
-            "ITM_NM": "소비자물가지수(2025\uff1d100)",
-            "PRD_SE": "M",
-            "PRD_DE": "202611",
-            "C1": "T10",
-            "C1_NM": "전국",
-            "DT": "103.36",
-        }
-    ],
-    ensure_ascii=False,
-).encode()
 
 
 @pytest.fixture(scope="session")
@@ -83,13 +63,10 @@ def fresh_weekly_capture(committed_kor_rtd_inputs: Path) -> tuple[Path, HarvestS
 
     root = committed_kor_rtd_inputs
     archive_root = root / "data" / "archive"
-    responses = {}
-    for marker, prefix in _REPLAYED_ARCHIVE_PREFIXES.items():
-        archives = sorted(archive_root.glob(f"{prefix}*"))
-        if not archives and marker == "statisticsParameterData.do":
-            responses[marker] = _KOSIS_FIRST_RESPONSE
-        else:
-            responses[marker] = archives[-1].read_bytes()
+    responses = {
+        marker: max(archive_root.glob(f"{prefix}*")).read_bytes()
+        for marker, prefix in _REPLAYED_ARCHIVE_PREFIXES.items()
+    }
     newest_ledger_at = max(
         EditionAvailabilityLedger.model_validate_json(path.read_bytes()).generated_at
         for path in (root / "data" / "availability").glob("oecd-stes-ledger-*.json")
