@@ -120,6 +120,8 @@ class HarvestSummary:
     ecos_skipped_missing_key: bool
     kosis_series_captured: tuple[str, ...]
     kosis_skipped_missing_key: bool
+    # Series left out of a partial capture, each with a reason that never carries a request URL.
+    skipped_series: tuple[str, ...] = ()
 
 
 _ECOS_SERIES = (
@@ -165,8 +167,14 @@ def run_weekly_capture(
     kosis_api_key: SecretStr | None = None,
     rights_catalog: RightsCatalog | None = None,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
+    allow_partial: bool = False,
 ) -> HarvestSummary:
-    """Fetch, validate, and append one preflighted KOR-RTD capture set."""
+    """Fetch, validate, and append one preflighted KOR-RTD capture set.
+
+    The capture is all-or-nothing unless ``allow_partial`` is set. Then an ECOS or KOSIS series
+    whose request or response fails is left out and listed in ``skipped_series``, and the rest is
+    written. The OECD constraints are always required, because every ledger is built from them.
+    """
 
     available = _fetch(
         client,
@@ -187,6 +195,7 @@ def run_weekly_capture(
     _validate_constraint_join(available_snapshot, content_snapshot)
 
     ecos_resources: list[tuple[_EcosSeriesSpec, _RetrievedResource]] = []
+    skipped: list[str] = []
     ecos_key = ecos_api_key.get_secret_value().strip() if ecos_api_key is not None else ""
     capture_reference = max(available.retrieved_at, content.retrieved_at)
     if ecos_key:
@@ -194,14 +203,20 @@ def run_weekly_capture(
             raise ValueError("ECOS capture requires the committed rights catalog")
         for spec in _ECOS_SERIES:
             request_url, public_url = _ecos_urls(spec, ecos_key, capture_reference.date())
-            resource = _fetch(
-                client,
-                request_url,
-                public_url=public_url,
-                media_type="application/json",
-                now=now,
-            )
-            _validate_ecos_response(resource.body, spec)
+            try:
+                resource = _fetch(
+                    client,
+                    request_url,
+                    public_url=public_url,
+                    media_type="application/json",
+                    now=now,
+                )
+                _validate_ecos_response(resource.body, spec)
+            except (httpx.HTTPError, ValueError) as error:
+                if not allow_partial:
+                    raise
+                skipped.append(f"ecos {spec.table_id}/{spec.item_id}: {_skip_reason(error)}")
+                continue
             ecos_resources.append((spec, resource))
 
     kosis_key = kosis_api_key.get_secret_value().strip() if kosis_api_key is not None else ""
@@ -210,14 +225,23 @@ def run_weekly_capture(
         if rights_catalog is None:
             raise ValueError("KOSIS capture requires the committed rights catalog")
         request_url, public_url = _kosis_urls(_KOSIS_CPI, kosis_key, capture_reference.date())
-        kosis_resource = _fetch(
-            client,
-            request_url,
-            public_url=public_url,
-            media_type="application/json",
-            now=now,
-        )
-        _validate_kosis_response(kosis_resource.body, _KOSIS_CPI)
+        try:
+            kosis_resource = _fetch(
+                client,
+                request_url,
+                public_url=public_url,
+                media_type="application/json",
+                now=now,
+            )
+            _validate_kosis_response(kosis_resource.body, _KOSIS_CPI)
+        except (httpx.HTTPError, ValueError) as error:
+            if not allow_partial:
+                raise
+            kosis_resource = None
+            scope = (
+                f"{_KOSIS_CPI.organisation_id}/{_KOSIS_CPI.table_id}/{_KOSIS_CPI.rights_item_id}"
+            )
+            skipped.append(f"kosis {scope}: {_skip_reason(error)}")
 
     generated_at = _canonical_now(now)
     constraint_captured_at = max(available.retrieved_at, content.retrieved_at)
@@ -309,7 +333,18 @@ def run_weekly_capture(
             else ()
         ),
         kosis_skipped_missing_key=not bool(kosis_key),
+        skipped_series=tuple(skipped),
     )
+
+
+def _skip_reason(error: Exception) -> str:
+    """Describe a failed series without its request URL, which can carry an API key."""
+
+    if isinstance(error, httpx.HTTPStatusError):
+        return f"HTTP {error.response.status_code}"
+    if isinstance(error, httpx.HTTPError):
+        return type(error).__name__
+    return str(error)
 
 
 def load_rights_catalog(repository_root: Path) -> RightsCatalog:

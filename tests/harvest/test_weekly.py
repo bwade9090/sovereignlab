@@ -129,6 +129,7 @@ def _run(
     key: SecretStr | None = None,
     kosis_key: SecretStr | None = None,
     rights_catalog: RightsCatalog | None = None,
+    allow_partial: bool = False,
 ) -> weekly.HarvestSummary:
     with client:
         return weekly.run_weekly_capture(
@@ -138,6 +139,7 @@ def _run(
             kosis_api_key=kosis_key,
             rights_catalog=rights_catalog,
             now=lambda: captured_at,
+            allow_partial=allow_partial,
         )
 
 
@@ -314,6 +316,71 @@ def test_kosis_capture_is_rights_linked_and_never_persists_the_key(
     assert manifest.rights_decision.decision_id == "kosis-101-dt-1m25003-t-t10-rights-v1"
     assert manifest.rights_decision.item_id == "T/T10"
     assert "%7Bapi-key%7D" in str(manifest.canonical_url)
+
+
+def test_a_partial_capture_leaves_out_only_the_series_that_failed(tmp_path: Path) -> None:
+    # The workflow's retry keeps every provider that answers, so one broken provider, such as the
+    # KOSIS table deleted on 2026-12-18, no longer costs the OECD and ECOS captures.
+    deleted_table = json.dumps(
+        {"err": "21", "errMsg": "해당 통계표가 존재하지 않습니다."}, ensure_ascii=False
+    ).encode()
+    client = _client(
+        ecos_payloads={"200Y108": _ecos_response("200Y108", "10601"), "301Y017": b"[]"},
+        kosis_payload=deleted_table,
+    )
+    summary = _run(
+        tmp_path,
+        client,
+        key=SecretStr("private-ecos-test-key"),
+        kosis_key=SecretStr("private-kosis-test-key"),
+        rights_catalog=weekly.load_rights_catalog(Path.cwd()),
+        allow_partial=True,
+    )
+
+    assert summary.ecos_series_captured == ("200Y108/10601",)
+    assert summary.kosis_series_captured == ()
+    assert summary.skipped_series == (
+        "ecos 301Y017/SA000: invalid ECOS StatisticSearch response",
+        "kosis 101/DT_1M25003/T/T10: KOSIS error 21: 해당 통계표가 존재하지 않습니다.",
+    )
+    assert len(summary.manifest_paths) == len(summary.archive_paths) == 3
+    assert (tmp_path / summary.ledger_path).is_file()
+
+
+def test_a_partial_capture_never_reports_a_request_url(tmp_path: Path) -> None:
+    # ECOS carries the key in its URL path, and httpx errors can quote the URL.
+    summary = _run(
+        tmp_path,
+        _client(status_code=200, ecos_payloads={}, kosis_payload=None),
+        allow_partial=True,
+    )
+    assert summary.skipped_series == ()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if "constraint" in str(request.url):
+            content = "contentconstraint" in str(request.url)
+            return httpx.Response(200, content=_constraint_xml(content=content), request=request)
+        return httpx.Response(503, request=request)
+
+    later = _run(
+        tmp_path,
+        httpx.Client(transport=httpx.MockTransport(handler)),
+        captured_at=datetime(2026, 7, 24, 12, 0, tzinfo=UTC),
+        key=SecretStr("private-ecos-test-key"),
+        rights_catalog=weekly.load_rights_catalog(Path.cwd()),
+        allow_partial=True,
+    )
+    assert later.skipped_series == (
+        "ecos 200Y108/10601: HTTP 503",
+        "ecos 301Y017/SA000: HTTP 503",
+    )
+    assert "private-ecos-test-key" not in json.dumps(later.__dict__)
+
+
+def test_a_partial_capture_still_requires_the_oecd_constraints(tmp_path: Path) -> None:
+    with pytest.raises(httpx.HTTPStatusError):
+        _run(tmp_path, _client(status_code=503), allow_partial=True)
+    assert not any(path.is_file() for path in tmp_path.rglob("*"))
 
 
 def test_kosis_key_requires_a_rights_catalog(tmp_path: Path) -> None:
