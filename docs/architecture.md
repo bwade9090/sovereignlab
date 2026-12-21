@@ -30,11 +30,15 @@ manifests are.
 
 **Rights catalog.** `data/rights/` holds the rights instruments and the owner-approved decision
 for each exact series. A data manifest marked `allowed` must link to an `allowed` decision, and
-`BenchmarkBundle` cross-checks the link (publisher, scope, state, expiry, and that the catalog is
-not superseded). Catalogs are append-only: a new ruling is a new catalog that supersedes the
-previous one. Four series are approved: ECOS real GDP (`200Y108/10601`), ECOS current account
-(`301Y017/SA000`), KOSIS national CPI (`101/DT_1J22003/T/T10`), and the OECD Korea monthly
-amplitude-adjusted CLI (`KOR.M.LI_AA.IX._T`). Everything else is metadata-only.
+`BenchmarkBundle` cross-checks the link: publisher, scope, state, and expiry, and that the catalog
+was in force when the source was retrieved. Catalogs are append-only: a new ruling is a new
+catalog that supersedes the previous one, and an earlier capture keeps its link while the new
+catalog carries its ruling forward unchanged (ADR 0016). The approved series are ECOS real GDP
+(`200Y108/10601`), ECOS current account (`301Y017/SA000`), KOSIS national CPI, and the OECD Korea
+monthly amplitude-adjusted CLI (`KOR.M.LI_AA.IX._T`). The KOSIS CPI was approved on the 2020=100
+base (`101/DT_1J22003/T/T10`); after KOSIS deleted that table on 2026-12-18, its 2025=100
+successor (`101/DT_1M25003/T/T10`) took its place, and the two bases are never chained. Everything
+else is metadata-only.
 
 **Weekly capture.** `scripts/harvest_weekly.py` (run by `.github/workflows/weekly-harvest.yml`
 every Monday) fetches the OECD STES availability and content constraints and the three approved
