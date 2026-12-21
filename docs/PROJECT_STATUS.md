@@ -12,10 +12,11 @@ This page states the present and is edited in place. Git history is the log of h
 - **Next step:** the owner audits the probe sample listed in `data/benchmark/probes/README.md`.
   The next core pair or slice is not selected; the owner chooses it, and nothing is drafted or
   approved before that.
-- **Latest change:** on 2026-12-17 the owner approved probe set v2 (ADR 0015), generated from
-  evidence v3. It keeps v1's 278 questions and split. Its revision traps rise from 124 to 230 of
-  266: dev goes from none to 68, and test from 40 to 78. Edition `202612` gets no questions; it
-  only marks traps. Probe set v1 stays committed and frozen.
+- **Latest change:** on 2026-12-18 KOSIS deleted the approved 2020=100 CPI table `DT_1J22003`
+  when the CPI was rebased, which broke the weekly capture. On 2026-12-21 the owner approved its
+  2025=100 successor `DT_1M25003` (ADR 0016), and the harvester now captures it. That week's
+  capture, the first on the new base, was taken from a Claude Code session (`36a9ecc`) after the
+  manual dispatch timed out connecting to KOSIS.
 
 ## Benchmark core
 
@@ -86,8 +87,10 @@ future-period records are abstentions and are reported as a family of their own.
 
 - **Evidence contracts** — 13 JSON Schemas in `data/schemas/`, generated from
   `src/sovereignlab/schemas/`.
-- **Rights catalogs** — `data/rights/` (2026-07-16 and 2026-07-17), with four `allowed` series:
-  ECOS GDP, ECOS current account, KOSIS national CPI, and the OECD Korea amplitude-adjusted CLI.
+- **Rights catalogs** — `data/rights/` (2026-07-16, 2026-07-17, and 2026-12-21). The approved
+  series are ECOS GDP, ECOS current account, KOSIS national CPI, and the OECD Korea
+  amplitude-adjusted CLI. The KOSIS CPI has two `allowed` scopes, the deleted 2020=100 table and
+  its 2025=100 successor.
 - **Weekly harvester** — `sovereignlab.harvest.weekly`, run by GitHub Actions; append-only.
 - **Availability ledger and fail-closed resolver** — `sovereignlab.vintage`, tool
   `resolve_stes_as_of`. Evidence v1 uses the 2026-07-17 Korea CLI archive (239 editions, through
@@ -125,7 +128,18 @@ baseline suite, and the bounded tool loop (deferred to v1.1 by ADR 0008).
   first scheduled run to succeed was 2026-11-09 (`807e713`). The scheduled run of 2026-12-14
   started at 02:20 KST on 12-15 and could not connect to KOSIS for three minutes, so it committed
   nothing. That week's capture was taken on 2026-12-15 by an owner-authorized manual dispatch
-  (`26ba5ae`), with its real timestamp. Git history lists every capture.
+  (`26ba5ae`), with its real timestamp. The scheduled run of 2026-12-21 failed because KOSIS had
+  deleted the CPI table, and the owner-authorized dispatch after the fix (run #26) timed out
+  connecting to KOSIS on both attempts. With the owner's authorization, that week's capture was
+  taken from a Claude Code session at 2026-12-21T12:49Z, after the same gate (`36a9ecc`). Git
+  history lists every capture.
+- **KOSIS CPI:** captures through 2026-12-15 hold the 2020=100 table `DT_1J22003`, ending at
+  November 2026; captures from 2026-12-21 hold the 2025=100 table `DT_1M25003` (ADR 0016). The two
+  bases are never chained. Admitting the 2025=100 captures needs a new evidence version, a
+  snapshot binding, a 2025=100 normalization rule, and a wider `read_snapshot_as_of` contract.
+- **KOSIS from GitHub runners:** connections timed out in the runs of 2026-12-14 and the
+  2026-12-21 dispatch, while this session reached KOSIS. If it recurs, letting each provider fail
+  on its own, an alternative in ADR 0016, would keep the OECD and ECOS captures.
 - **OECD edition rollovers:** edition `202611` was absent at 2026-11-09T09:45Z and available by
   2026-11-10T12:57Z; the 2026-11-16 capture first saw it. Charter §7 calls this first rollover the
   primary live event; its 48-hour cited-note target was missed because nothing watched for it.
@@ -218,3 +232,7 @@ Approvals of individual benchmark pairs are in the table above. The other closed
   archive, under the rules of ADR 0013.
 - 2026-12-17 — probe set v2 from evidence v3, with edition `202612` used only to mark revision
   traps, the audit moved to v2, and v2 frozen until baseline results are recorded (ADR 0015).
+- 2026-12-21 — the 2025=100 KOSIS CPI scope `101/DT_1M25003/T/T10` approved as `allowed`, with the
+  superseding rights catalog `kor-rtd-rights-2026-12-21` and charter v2.6 (ADR 0016); a manual
+  dispatch of the weekly capture; and, after that dispatch timed out on KOSIS, taking the week's
+  capture from a Claude Code session.
