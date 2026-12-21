@@ -46,3 +46,6 @@ Accepted records are not silently rewritten. Supersede them with a new ADR and c
 - [0015 — Probe set v2 on evidence version 3, and a probe freeze](0015-probe-set-v2-and-probe-freeze.md)
   — **accepted 2026-12-17 (owner-approved; amends ADR 0014 decision 6 and a revisit trigger);
   audit pending**
+- [0016 — Capture the KOSIS CPI from its 2025=100 table](0016-kosis-cpi-2025-base-table.md)
+  — **accepted 2026-12-21 (owner-approved successor scope `101/DT_1M25003/T/T10`; adds a successor
+  to ADR 0007 decision 1)**

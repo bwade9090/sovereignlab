@@ -1,6 +1,6 @@
 """Cross-record leakage, vintage, rights-link, and reference-integrity tests."""
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import pytest
 from pydantic import ValidationError
@@ -479,22 +479,56 @@ def test_vintage_evidence_requires_an_archive_source(
         )
 
 
+def _successor(
+    catalog: RightsCatalog, recorded_at: datetime, *, revise_decision: bool = False
+) -> RightsCatalog:
+    payload = catalog.model_dump(mode="python")
+    payload.update(
+        catalog_id="example-rights-catalog-002",
+        supersedes_catalog_id=catalog.catalog_id,
+        recorded_at=recorded_at,
+    )
+    if revise_decision:
+        payload["decisions"][0]["decision_id"] += "-revised"
+    return RightsCatalog.model_validate(payload)
+
+
 def test_superseded_catalog_cannot_authorize_redistribution(
     allowed_api_source: SourceManifest,
     rights_catalog: RightsCatalog,
 ) -> None:
-    successor_payload = rights_catalog.model_dump(mode="python")
-    successor_payload.update(
-        catalog_id="example-rights-catalog-002",
-        supersedes_catalog_id=rights_catalog.catalog_id,
-    )
-    successor = RightsCatalog.model_validate(successor_payload)
+    # The successor was recorded before the source was retrieved, so the source had to use it.
+    successor = _successor(rights_catalog, allowed_api_source.retrieved_at - timedelta(hours=1))
 
     with pytest.raises(ValidationError, match="superseded rights catalog"):
         BenchmarkBundle(
             sources=(allowed_api_source,),
             records=(),
             rights_catalogs=(rights_catalog, successor),
+        )
+
+
+def test_a_capture_keeps_its_catalog_while_the_successor_carries_the_ruling_forward(
+    allowed_api_source: SourceManifest,
+    rights_catalog: RightsCatalog,
+) -> None:
+    # ADR 0016: captures are append-only, so a later catalog cannot strip an earlier capture of
+    # the link it was made under, unless the ruling itself changed.
+    later = allowed_api_source.retrieved_at + timedelta(hours=1)
+
+    BenchmarkBundle(
+        sources=(allowed_api_source,),
+        records=(),
+        rights_catalogs=(rights_catalog, _successor(rights_catalog, later)),
+    )
+    with pytest.raises(ValidationError, match="superseded rights catalog"):
+        BenchmarkBundle(
+            sources=(allowed_api_source,),
+            records=(),
+            rights_catalogs=(
+                rights_catalog,
+                _successor(rights_catalog, later, revise_decision=True),
+            ),
         )
 
 

@@ -40,18 +40,20 @@ class BenchmarkBundle(StrictModel):
             for ledger in self.availability_ledgers
             if ledger.supersedes_ledger_id is not None
         }
-        superseded_catalog_ids = {
-            catalog.supersedes_catalog_id
+        superseded_at = _supersession_instants(self.rights_catalogs)
+        _require_one_active_catalog_per_scope(self.rights_catalogs, set(superseded_at))
+        active_decisions = {
+            decision.scope: decision
             for catalog in self.rights_catalogs
-            if catalog.supersedes_catalog_id is not None
+            if catalog.catalog_id not in superseded_at
+            for decision in catalog.decisions
         }
-        _require_one_active_catalog_per_scope(self.rights_catalogs, superseded_catalog_ids)
 
         for ledger in self.availability_ledgers:
             _require_offline_checkable_evidence(ledger, source_by_id)
 
         for source in self.sources:
-            _validate_rights_link(source, catalog_by_id, superseded_catalog_ids)
+            _validate_rights_link(source, catalog_by_id, superseded_at, active_decisions)
 
         evidence_splits: dict[str, BenchmarkSplit] = {}
         parallel_splits: dict[str, BenchmarkSplit] = {}
@@ -162,6 +164,19 @@ def _require_offline_checkable_evidence(
                     )
 
 
+def _supersession_instants(catalogs: tuple[RightsCatalog, ...]) -> dict[str, datetime]:
+    """Map each superseded catalog to the earliest recording of a catalog that supersedes it."""
+
+    instants: dict[str, datetime] = {}
+    for catalog in catalogs:
+        previous = catalog.supersedes_catalog_id
+        if previous is not None and (
+            previous not in instants or catalog.recorded_at < instants[previous]
+        ):
+            instants[previous] = catalog.recorded_at
+    return instants
+
+
 def _require_one_active_catalog_per_scope(
     catalogs: tuple[RightsCatalog, ...],
     superseded_catalog_ids: set[str],
@@ -182,7 +197,8 @@ def _require_one_active_catalog_per_scope(
 def _validate_rights_link(
     source: SourceManifest,
     catalog_by_id: dict[str, RightsCatalog],
-    superseded_catalog_ids: set[str],
+    superseded_at: dict[str, datetime],
+    active_decisions: dict[tuple[str, str, str, str], SeriesRightsDecision],
 ) -> None:
     reference = source.rights_decision
     if reference is None:
@@ -192,14 +208,19 @@ def _validate_rights_link(
         raise ValueError(
             f"source {source.source_id} references unknown rights catalog {reference.catalog_id}"
         )
-    if reference.catalog_id in superseded_catalog_ids:
-        raise ValueError(
-            f"source {source.source_id} references superseded rights catalog {reference.catalog_id}"
-        )
     decision = _decision_in_catalog(catalog, reference.decision_id)
     if decision is None:
         raise ValueError(
             f"source {source.source_id} references unknown rights decision {reference.decision_id}"
+        )
+    # Captures are append-only, so a capture keeps the catalog it was made under. A later catalog
+    # leaves that link valid only while it carries the same ruling forward unchanged (ADR 0016).
+    superseded = superseded_at.get(reference.catalog_id)
+    if superseded is not None and (
+        source.retrieved_at >= superseded or active_decisions.get(decision.scope) != decision
+    ):
+        raise ValueError(
+            f"source {source.source_id} references superseded rights catalog {reference.catalog_id}"
         )
     if (
         decision.publisher != source.publisher

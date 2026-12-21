@@ -106,6 +106,23 @@ def test_committed_rights_catalogs_validate_as_an_append_only_chain() -> None:
     }
     assert all(decision.decision_state.value == "allowed" for decision in catalog.decisions)
 
+    # ADR 0016: the 2026-12-21 catalog carries every earlier ruling forward unchanged and adds the
+    # 2025=100 successor of the national CPI table that KOSIS deleted.
+    successor = RightsCatalog.model_validate_json(
+        (ROOT / "data" / "rights" / "kor-rtd-rights-2026-12-21.json").read_text(encoding="utf-8")
+    )
+    assert successor.supersedes_catalog_id == catalog.catalog_id
+    assert set(catalog.decisions) < set(successor.decisions)
+    assert set(catalog.instruments) < set(successor.instruments)
+    (added,) = set(successor.decisions) - set(catalog.decisions)
+    assert (added.decision_id, added.table_id, added.item_id, added.unit) == (
+        "kosis-101-dt-1m25003-t-t10-rights-v1",
+        "DT_1M25003",
+        "T/T10",
+        "2025=100",
+    )
+    assert added.decision_state.value == "allowed"
+
 
 def test_schema_export_is_deterministic(tmp_path: Path) -> None:
     first_paths = write_json_schemas(tmp_path)

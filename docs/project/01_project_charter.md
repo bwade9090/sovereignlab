@@ -1,9 +1,9 @@
 # SovereignLab project charter
 
-- Status: approved v2.5
-- Date: 2026-07-28 (v2.5 Bank of Korea Economic Outlook public-data rights amendment; supersedes
-  v2.4 approved 2026-07-28; substantive v2.5 changes are limited to §4 and the decision index in
-  §12. The v2.4 execution-contract amendment remains unchanged.)
+- Status: approved v2.6
+- Date: 2026-12-21 (v2.6 KOSIS CPI successor-table amendment; supersedes v2.5 approved
+  2026-07-28; substantive v2.6 changes are limited to §4 and the decision index in §12. The v2.5
+  and v2.4 amendments remain unchanged.)
 - Decision basis: `docs/discovery/01_concept_upgrade_proposal.md` and ADRs 0003–0009
 - Delivery target: four weeks, approximately 80 total hours
 - Initial budget ceiling: USD 100 for model APIs and rented compute
@@ -132,7 +132,9 @@ producer/category, applicable instrument, intended operations, and attribution r
 The first approved ECOS scopes are `200Y108/10601` and `301Y017/SA000`, both classified as Bank of
 Korea-produced and `allowed`; ADR 0004 records the direct and cross-source producer evidence. ADR
 0007 additionally approves the exact KOSIS national monthly total-CPI scope
-`101/DT_1J22003/T/T10`. No neighboring KOSIS table, item, geography, or content category is implied.
+`101/DT_1J22003/T/T10`. After KOSIS deleted that 2020=100 table on 2026-12-18, ADR 0016 approves its
+2025=100 successor `101/DT_1M25003/T/T10` on the same terms; the two bases are never chained. No
+neighboring KOSIS table, item, geography, or content category is implied.
 No raw value is committed unless the strict rights record and typed manifest enforcement validate.
 Restricted scopes fall back to metadata, checksum-diff, and a fetch script.
 
@@ -391,3 +393,7 @@ Vintage data costs $0: all OECD SDMX endpoints used are verified key-free and fr
     document manifests are `allowed`, subject to Bank of Korea attribution, transformation
     disclosure, and separately marked third-party rights. Full-document ingestion remains a
     separate repository-scope decision.
+11. **v2.6 KOSIS CPI successor amendment approved (2026-12-21):** ADR 0016 approves the exact
+    2025=100 national monthly CPI scope `101/DT_1M25003/T/T10`, which KOSIS provides in place of
+    the deleted 2020=100 table `DT_1J22003`, and moves the weekly forward capture to it. Captures
+    of the two bases are never chained.

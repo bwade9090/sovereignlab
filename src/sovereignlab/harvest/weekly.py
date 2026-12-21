@@ -45,7 +45,7 @@ OECD_CONTENT_CONSTRAINT_URL = (
     "https://sdmx.oecd.org/public/rest/contentconstraint/OECD.SDD.STES/"
     "CR_A_DSD_STES_REVISIONS%40DF_STES_REVISIONS/4.0?references=none"
 )
-RIGHTS_CATALOG_PATH = Path("data/rights/kor-rtd-rights-2026-07-17.json")
+RIGHTS_CATALOG_PATH = Path("data/rights/kor-rtd-rights-2026-12-21.json")
 KOSIS_API_URL = "https://kosis.kr/openapi/Param/statisticsParameterData.do"
 _LEDGER_PREFIX = "oecd-stes-ledger-"
 _AVAILABLE_PREFIX = "oecd-stes-availableconstraint-"
@@ -85,12 +85,21 @@ class _EcosSeriesSpec:
 class _KosisSeriesSpec:
     organisation_id: str
     table_id: str
+    # The exact names KOSIS returns; they carry the index base year.
+    table_name: str
     api_item_id: str
+    item_name: str
     geography_id: str
     rights_item_id: str
     start_period: str
     title: str
     decision_id: str
+
+    @property
+    def document_family(self) -> str:
+        table = self.table_id.lower().replace("_", "-")
+        item = self.rights_item_id.lower().replace("/", "-")
+        return f"kosis-{self.organisation_id}-{table}-{item}"
 
 
 @dataclass(frozen=True)
@@ -132,15 +141,19 @@ _ECOS_SERIES = (
     ),
 )
 
+# KOSIS deleted the 2020=100 table DT_1J22003 on 2026-12-18 when the CPI was rebased; this
+# 2025=100 table replaces it, and the owner approved its exact scope on 2026-12-21 (ADR 0016).
 _KOSIS_CPI = _KosisSeriesSpec(
     organisation_id="101",
-    table_id="DT_1J22003",
+    table_id="DT_1M25003",
+    table_name="소비자물가지수(2025\uff1d100)",
     api_item_id="T",
+    item_name="소비자물가지수(2025\uff1d100)",
     geography_id="T10",
     rights_item_id="T/T10",
     start_period="196501",
-    title="소비자물가지수(총지수), 전국",
-    decision_id="kosis-101-dt-1j22003-t-t10-rights-v1",
+    title="소비자물가지수(2025\uff1d100), 전국",
+    decision_id="kosis-101-dt-1m25003-t-t10-rights-v1",
 )
 
 
@@ -623,11 +636,11 @@ def _kosis_manifest(
     token: str,
 ) -> SourceManifest:
     return SourceManifest(
-        source_id=f"kosis-101-dt-1j22003-t-t10-{token}",
+        source_id=f"{spec.document_family}-{token}",
         source_kind=SourceKind.API,
         publisher="국가데이터처",
         title=spec.title,
-        document_family="kosis-101-dt-1j22003-t-t10",
+        document_family=spec.document_family,
         language=LanguageCode.KOREAN,
         published_on=resource.retrieved_at.date(),
         publication_date_basis=PublicationDateBasis.RETRIEVAL_DATE_FALLBACK,
@@ -645,7 +658,7 @@ def _kosis_manifest(
             license_name="KOSIS Statistics Information Use Guide",
             license_url="https://kosis.kr/nsistN/kosisUseGuide.do",
             notes=(
-                "Attributed national CPI scope approved in ADR 0007; unchanged raw standalone "
+                "Attributed national CPI scope approved in ADR 0016; unchanged raw standalone "
                 "sale, distortion, and re-identification are prohibited."
             ),
         ),
@@ -732,6 +745,10 @@ def _validate_kosis_response(payload: bytes, spec: _KosisSeriesSpec) -> None:
         rows = json.loads(payload)
     except json.JSONDecodeError as error:
         raise ValueError("invalid KOSIS statistics response") from error
+    if isinstance(rows, dict) and "err" in rows:
+        # KOSIS answers a request it cannot serve, such as one for a deleted table, with HTTP 200
+        # and {"err": code, "errMsg": message}.
+        raise ValueError(f"KOSIS error {rows['err']}: {rows.get('errMsg')}")
     if not isinstance(rows, list) or not rows or len(rows) > 1000:
         raise ValueError("KOSIS response is empty, invalid, or exceeds the capture limit")
 
@@ -739,11 +756,10 @@ def _validate_kosis_response(payload: bytes, spec: _KosisSeriesSpec) -> None:
     expected = {
         "ORG_ID": spec.organisation_id,
         "TBL_ID": spec.table_id,
-        "TBL_NM": "소비자물가지수(2020\uff1d100)",
+        "TBL_NM": spec.table_name,
         "ITM_ID": spec.api_item_id,
-        "ITM_NM": "소비자물가지수(총지수)",
+        "ITM_NM": spec.item_name,
         "PRD_SE": "M",
-        "UNIT_NM": "2020\uff1d100",
         "C1": spec.geography_id,
         "C1_NM": "전국",
     }

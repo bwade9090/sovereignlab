@@ -71,20 +71,20 @@ def _ecos_response(table_id: str, item_id: str) -> bytes:
 
 
 def _kosis_response() -> bytes:
+    # One row in the exact shape of the 2025=100 table, which has no UNIT_NM field.
     return json.dumps(
         [
             {
                 "ORG_ID": "101",
-                "TBL_ID": "DT_1J22003",
-                "TBL_NM": "소비자물가지수(2020\uff1d100)",
+                "TBL_ID": "DT_1M25003",
+                "TBL_NM": "소비자물가지수(2025\uff1d100)",
                 "ITM_ID": "T",
-                "ITM_NM": "소비자물가지수(총지수)",
+                "ITM_NM": "소비자물가지수(2025\uff1d100)",
                 "PRD_SE": "M",
                 "PRD_DE": "202606",
-                "UNIT_NM": "2020\uff1d100",
                 "C1": "T10",
                 "C1_NM": "전국",
-                "DT": "116.3",
+                "DT": "102.95",
             }
         ],
         ensure_ascii=False,
@@ -301,7 +301,7 @@ def test_kosis_capture_is_rights_linked_and_never_persists_the_key(
     )
 
     assert not summary.kosis_skipped_missing_key
-    assert summary.kosis_series_captured == ("101/DT_1J22003/T/T10",)
+    assert summary.kosis_series_captured == ("101/DT_1M25003/T/T10",)
     assert len(summary.manifest_paths) == 3
     repository_bytes = b"".join(path.read_bytes() for path in tmp_path.rglob("*") if path.is_file())
     assert key_value.encode() not in repository_bytes
@@ -311,7 +311,7 @@ def test_kosis_capture_is_rights_linked_and_never_persists_the_key(
     manifest = SourceManifest.model_validate_json(manifest_path.read_text(encoding="utf-8"))
     BenchmarkBundle(sources=(manifest,), records=(), rights_catalogs=(catalog,))
     assert manifest.rights_decision is not None
-    assert manifest.rights_decision.decision_id == "kosis-101-dt-1j22003-t-t10-rights-v1"
+    assert manifest.rights_decision.decision_id == "kosis-101-dt-1m25003-t-t10-rights-v1"
     assert manifest.rights_decision.item_id == "T/T10"
     assert "%7Bapi-key%7D" in str(manifest.canonical_url)
 
@@ -325,6 +325,13 @@ def test_kosis_key_requires_a_rights_catalog(tmp_path: Path) -> None:
     ("payload", "message"),
     [
         (b"not-json", "invalid KOSIS"),
+        # The answer KOSIS gave on 2026-12-21 for the deleted 2020=100 table DT_1J22003.
+        (
+            json.dumps(
+                {"err": "21", "errMsg": "해당 통계표가 존재하지 않습니다."}, ensure_ascii=False
+            ).encode(),
+            "KOSIS error 21: 해당 통계표가 존재하지 않습니다",
+        ),
         (json.dumps({"error": "not-a-list"}).encode(), "empty, invalid"),
         (b"[]", "empty, invalid"),
         (json.dumps([{}] * 1001).encode(), "exceeds"),
@@ -332,6 +339,8 @@ def test_kosis_key_requires_a_rights_catalog(tmp_path: Path) -> None:
             _kosis_response().replace(b'"ORG_ID": "101"', b'"ORG_ID": "wrong"'),
             "outside",
         ),
+        # A row from the deleted 2020=100 table is outside the approved 2025=100 scope.
+        (_kosis_response().replace(b"2025", b"2020").replace(b"1M25003", b"1J22003"), "outside"),
         (_kosis_response().replace(b'"202606"', b'"202613"'), "invalid monthly"),
         (
             json.dumps(
@@ -340,7 +349,7 @@ def test_kosis_key_requires_a_rights_catalog(tmp_path: Path) -> None:
             ).encode(),
             "duplicate",
         ),
-        (_kosis_response().replace(b'"116.3"', b'" "'), "blank"),
+        (_kosis_response().replace(b'"102.95"', b'" "'), "blank"),
     ],
 )
 def test_invalid_kosis_responses_fail_closed(
