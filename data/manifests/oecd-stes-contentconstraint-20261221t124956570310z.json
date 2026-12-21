@@ -1,0 +1,23 @@
+{
+  "byte_size": 23522,
+  "canonical_url": "https://sdmx.oecd.org/public/rest/contentconstraint/OECD.SDD.STES/CR_A_DSD_STES_REVISIONS%40DF_STES_REVISIONS/4.0?references=none",
+  "content_sha256": "96777fd400b3c6c7a96561fd0be9f5d6ed671cd7908931bd403d334d5c38d210",
+  "document_family": "oecd-stes-constraint",
+  "language": "und",
+  "media_type": "application/xml",
+  "publication_date_basis": "retrieval_date_fallback",
+  "publication_date_notes": "Dynamic constraint bytes; retrieval date is the earliest defensible publication date for this exact capture.",
+  "published_on": "2026-12-21",
+  "publisher": "OECD",
+  "redistribution": {
+    "notes": "Owner-approved OECD interim ruling permits metadata publication only; this artifact is constraint metadata and contains no observations.",
+    "status": "metadata_only"
+  },
+  "release_label": "Append-only constraint capture 20261221t124956570310z",
+  "retrieved_at": "2026-12-21T12:49:56.570310Z",
+  "schema_version": "2.0.0",
+  "source_id": "oecd-stes-contentconstraint-20261221t124956570310z",
+  "source_kind": "api",
+  "title": "OECD STES content constraint with validFrom",
+  "vintage_semantics": "latest_only"
+}
