@@ -153,8 +153,9 @@ baseline suite, and the bounded tool loop (deferred to v1.1 by ADR 0008).
 - **Archive-only:** captures newer than the 2026-12-15 ones are not used by the tools or the
   benchmark until the owner admits them in a later evidence version (ADRs 0010 and 0013).
 - **If a scheduled run fails:** the capture step already retries once after ten minutes, so a
-  failure email means both attempts failed. Diagnose it before the following Monday. Do not
-  dispatch manually without the owner's authorization.
+  failure email means both attempts failed. Recover the week before the following Monday under the
+  standing rule in AGENTS.md: diagnose, fix, capture once more through the same gate, and report
+  here. Only a fix that needs a rights decision or a wider scope waits for the owner.
 
 ## Blockers and environment notes
 
@@ -236,3 +237,7 @@ Approvals of individual benchmark pairs are in the table above. The other closed
   superseding rights catalog `kor-rtd-rights-2026-12-21` and charter v2.6 (ADR 0016); a manual
   dispatch of the weekly capture; and, after that dispatch timed out on KOSIS, taking the week's
   capture from a Claude Code session.
+- 2026-12-21 — fewer routine owner decisions (AGENTS.md). A failed weekly capture may be recovered
+  without asking; evidence admissions, with any fresh Korea CLI archive capture, are proposed only
+  when a record or probe set needs newer evidence; and choices outside the owner list are the
+  contributor's call, reported after the fact.

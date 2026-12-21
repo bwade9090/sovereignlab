@@ -53,11 +53,23 @@ Ask Hyungbae Cho before doing any of these.
 - **Choosing which pair or slice to author next.**
 - **A rights decision**: classifying a source or series as redistributable, or widening a scope.
 - **Admitting new captures into an evidence registry.** Weekly captures stay archive-only until a
-  new registry version admits them (ADR 0010).
+  new registry version admits them (ADR 0010). Propose an admission only when a record or probe set
+  needs newer evidence, never on a schedule. A fresh Korea CLI archive capture belongs to that
+  proposal: the archive holds every edition, and the weekly ledgers date each one meanwhile.
 - **Changing a public JSON Schema** under `data/schemas/`, or the charter's scope.
 - **Paid operations** (API, OCR, embeddings, GPU). Smoke-test first, record the cost in the status
   page's spend ledger, and stay under the approved USD 100 ceiling.
-- **Dispatching the weekly capture workflow by hand.**
+- **Dispatching the weekly capture workflow by hand**, except to recover a failed run as below.
+
+Everything else is the contributor's call, AI included: code, tests, retries, workflow mechanics,
+and refactoring. Decide, give the reason in the commit message, and report the outcome. Ask only
+when a choice touches the list above.
+
+**Recovering a failed weekly capture** needs no approval. Diagnose the failure, fix what is broken,
+and capture that week once more, by manual dispatch or from a session that has the API keys,
+through the same gate: `tests/test_committed_data.py` and the harvester tests. The capture records
+its real time and is never backdated. Report the outcome on the status page. A fix that needs a
+rights decision or a wider scope still goes to the owner first.
 
 ## Evidence rules
 
