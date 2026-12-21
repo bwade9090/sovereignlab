@@ -138,8 +138,9 @@ baseline suite, and the bounded tool loop (deferred to v1.1 by ADR 0008).
   bases are never chained. Admitting the 2025=100 captures needs a new evidence version, a
   snapshot binding, a 2025=100 normalization rule, and a wider `read_snapshot_as_of` contract.
 - **KOSIS from GitHub runners:** connections timed out in the runs of 2026-12-14 and the
-  2026-12-21 dispatch, while this session reached KOSIS. If it recurs, letting each provider fail
-  on its own, an alternative in ADR 0016, would keep the OECD and ECOS captures.
+  2026-12-21 dispatch, while this session reached KOSIS. Since 2026-12-21 the retry keeps every
+  provider that answers, so a KOSIS or ECOS outage no longer costs the OECD capture; the series it
+  leaves out stays missing for that week.
 - **OECD edition rollovers:** edition `202611` was absent at 2026-11-09T09:45Z and available by
   2026-11-10T12:57Z; the 2026-11-16 capture first saw it. Charter §7 calls this first rollover the
   primary live event; its 48-hour cited-note target was missed because nothing watched for it.
@@ -153,9 +154,11 @@ baseline suite, and the bounded tool loop (deferred to v1.1 by ADR 0008).
 - **Archive-only:** captures newer than the 2026-12-15 ones are not used by the tools or the
   benchmark until the owner admits them in a later evidence version (ADRs 0010 and 0013).
 - **If a scheduled run fails:** the capture step already retries once after ten minutes, so a
-  failure email means both attempts failed. Recover the week before the following Monday under the
-  standing rule in AGENTS.md: diagnose, fix, capture once more through the same gate, and report
-  here. Only a fix that needs a rights decision or a wider scope waits for the owner.
+  failure email means either that both attempts failed and nothing was committed, or that the retry
+  committed the capture without an ECOS or KOSIS series. Recover the week before the following
+  Monday under the standing rule in AGENTS.md: diagnose, fix, capture once more through the same
+  gate, and report here. Only a fix that needs a rights decision or a wider scope waits for the
+  owner.
 
 ## Blockers and environment notes
 
