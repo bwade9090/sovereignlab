@@ -1,0 +1,32 @@
+{
+  "byte_size": 257585,
+  "canonical_url": "https://kosis.kr/openapi/Param/statisticsParameterData.do?apiKey=%7Bapi-key%7D&method=getList&itmId=T&objL1=T10&objL2=&objL3=&objL4=&objL5=&objL6=&objL7=&objL8=&format=json&jsonVD=Y&prdSe=M&startPrdDe=196501&endPrdDe=202612&orgId=101&tblId=DT_1M25003",
+  "content_sha256": "c8ac8cc14667c5c2960ed3236cd6a2156e2dbd638f11f3e9dc6cee5160eed6f2",
+  "document_family": "kosis-101-dt-1m25003-t-t10",
+  "language": "ko",
+  "media_type": "application/json",
+  "publication_date_basis": "retrieval_date_fallback",
+  "publication_date_notes": "KOSIS is latest-only; retrieval date is the earliest defensible date for these exact national CPI response bytes.",
+  "published_on": "2026-12-28",
+  "publisher": "국가데이터처",
+  "redistribution": {
+    "license_name": "KOSIS Statistics Information Use Guide",
+    "license_url": "https://kosis.kr/nsistN/kosisUseGuide.do",
+    "notes": "Attributed national CPI scope approved in ADR 0016; unchanged raw standalone sale, distortion, and re-identification are prohibited.",
+    "status": "allowed"
+  },
+  "release_label": "Weekly forward capture 20261228t095834138101z",
+  "retrieved_at": "2026-12-28T10:04:39.034203Z",
+  "rights_decision": {
+    "catalog_id": "kor-rtd-rights-2026-12-21",
+    "decision_id": "kosis-101-dt-1m25003-t-t10-rights-v1",
+    "item_id": "T/T10",
+    "source_system": "kosis",
+    "table_id": "DT_1M25003"
+  },
+  "schema_version": "2.0.0",
+  "source_id": "kosis-101-dt-1m25003-t-t10-20261228t095834138101z",
+  "source_kind": "api",
+  "title": "소비자물가지수(2025＝100), 전국",
+  "vintage_semantics": "latest_only"
+}
