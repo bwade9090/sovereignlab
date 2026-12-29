@@ -142,7 +142,8 @@ baseline suite, and the bounded tool loop (deferred to v1.1 by ADR 0008).
 - **ECOS and KOSIS from GitHub runners:** connections timed out in run #23 (KOSIS), #26 (KOSIS),
   and #27 (ECOS), while a session reached both providers the same day or the next. In #26 and #27
   a retry on the same runner timed out again, so since 2026-12-29 each attempt gets a new runner.
-  Whether that is enough is not yet known; the first scheduled run to use it is 2027-01-04.
+  An owner-authorized test dispatch that day (#28, `3f7d92e`) captured all five series on its first
+  attempt, so the later attempts have not run yet and whether a new runner is enough is not known.
 - **OECD edition rollovers:** edition `202611` was absent at 2026-11-09T09:45Z and available by
   2026-11-10T12:57Z; the 2026-11-16 capture first saw it. Charter §7 calls this first rollover the
   primary live event; its 48-hour cited-note target was missed because nothing watched for it.
