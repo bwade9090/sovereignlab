@@ -1,0 +1,97 @@
+name: Capture attempt
+
+# One attempt at the weekly capture, on its own runner. weekly-harvest.yml calls it.
+on:
+  workflow_call:
+    inputs:
+      wait_seconds:
+        description: Seconds to wait before capturing
+        type: number
+        default: 0
+      allow_partial:
+        description: Keep every provider that answers instead of all or nothing
+        type: boolean
+        default: false
+    outputs:
+      captured:
+        description: "'true' when this attempt committed a capture"
+        value: ${{ jobs.attempt.outputs.captured }}
+
+jobs:
+  attempt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    outputs:
+      captured: ${{ steps.capture.outputs.captured }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      # An all-or-nothing attempt that fails has written nothing, so it ends quietly and leaves the
+      # week to the next attempt. A partial attempt is the last one: exit status 3 means it wrote a
+      # capture without an ECOS or KOSIS series, and any other failure fails the job.
+      - name: Capture public source state
+        id: capture
+        env:
+          ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+          KOSIS_API_KEY: ${{ secrets.KOSIS_API_KEY }}
+          WAIT_SECONDS: ${{ inputs.wait_seconds }}
+          ALLOW_PARTIAL: ${{ inputs.allow_partial }}
+        run: |
+          sleep "$WAIT_SECONDS"
+          options=()
+          if [ "$ALLOW_PARTIAL" = true ]; then
+            options+=(--allow-partial)
+          fi
+          status=0
+          python scripts/harvest_weekly.py --repository-root . "${options[@]}" || status=$?
+          if [ "$status" -eq 0 ] || [ "$status" -eq 3 ]; then
+            echo "captured=true" >> "$GITHUB_OUTPUT"
+            if [ "$status" -eq 3 ]; then
+              echo "partial=true" >> "$GITHUB_OUTPUT"
+            fi
+            exit 0
+          fi
+          if [ -n "$(git status --porcelain -- data)" ]; then
+            echo "The failed attempt wrote files under data/." >&2
+            exit 1
+          fi
+          if [ "$ALLOW_PARTIAL" = true ]; then
+            exit "$status"
+          fi
+          echo "::warning::This attempt captured nothing; the next one runs on a new runner."
+
+      # Only what the capture produced gates the commit: a lost capture cannot be backfilled.
+      # The full suite runs in ci.yml.
+      - name: Validate captured artifacts
+        if: steps.capture.outputs.captured == 'true'
+        run: python -m pytest tests/test_committed_data.py tests/harvest
+
+      - name: Commit append-only capture
+        if: steps.capture.outputs.captured == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/archive data/availability data/manifests
+          if git diff --cached --quiet; then
+            echo "No capture artifacts changed."
+            exit 0
+          fi
+          git commit -m "data: capture weekly KOR-RTD snapshot"
+          # A run can start hours late, so main may have moved since checkout. The capture only
+          # adds new timestamped files, so it rebases cleanly onto whatever was pushed meanwhile.
+          git pull --rebase origin main
+          git push
+
+      - name: Report a series left out of the capture
+        if: steps.capture.outputs.partial == 'true'
+        run: |
+          echo "The capture was committed without a series that kept failing; see its log." >&2
+          exit 1

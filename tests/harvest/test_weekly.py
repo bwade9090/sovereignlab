@@ -319,8 +319,8 @@ def test_kosis_capture_is_rights_linked_and_never_persists_the_key(
 
 
 def test_a_partial_capture_leaves_out_only_the_series_that_failed(tmp_path: Path) -> None:
-    # The workflow's retry keeps every provider that answers, so one broken provider, such as the
-    # KOSIS table deleted on 2026-12-18, no longer costs the OECD and ECOS captures.
+    # The workflow's last attempt keeps every provider that answers, so one broken provider, like
+    # the KOSIS table deleted on 2026-12-18, no longer costs the OECD and ECOS captures.
     deleted_table = json.dumps(
         {"err": "21", "errMsg": "해당 통계표가 존재하지 않습니다."}, ensure_ascii=False
     ).encode()
