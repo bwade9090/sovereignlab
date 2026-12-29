@@ -1,0 +1,23 @@
+{
+  "byte_size": 18075,
+  "canonical_url": "https://sdmx.oecd.org/public/rest/availableconstraint/OECD.SDD.STES,DSD_STES_REVISIONS%40DF_STES_REVISIONS,4.0/all/all/EDITION?mode=exact",
+  "content_sha256": "b82bafa838c4a0142dff848c5a12b2ef5fcca77e5c274fcf773d6184da2811a5",
+  "document_family": "oecd-stes-constraint",
+  "language": "und",
+  "media_type": "application/xml",
+  "publication_date_basis": "retrieval_date_fallback",
+  "publication_date_notes": "Dynamic constraint bytes; retrieval date is the earliest defensible publication date for this exact capture.",
+  "published_on": "2026-12-29",
+  "publisher": "OECD",
+  "redistribution": {
+    "notes": "Owner-approved OECD interim ruling permits metadata publication only; this artifact is constraint metadata and contains no observations.",
+    "status": "metadata_only"
+  },
+  "release_label": "Append-only constraint capture 20261229t142847254727z",
+  "retrieved_at": "2026-12-29T14:28:46.778841Z",
+  "schema_version": "2.0.0",
+  "source_id": "oecd-stes-availableconstraint-20261229t142847254727z",
+  "source_kind": "api",
+  "title": "OECD STES exact edition availability constraint",
+  "vintage_semantics": "latest_only"
+}
