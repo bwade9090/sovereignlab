@@ -45,6 +45,9 @@ jobs:
           WAIT_SECONDS: ${{ inputs.wait_seconds }}
           ALLOW_PARTIAL: ${{ inputs.allow_partial }}
         run: |
+          # The harvester skips a provider that has no key, so a lost secret would pass unnoticed.
+          : "${ECOS_API_KEY:?the repository secret is empty or missing}"
+          : "${KOSIS_API_KEY:?the repository secret is empty or missing}"
           sleep "$WAIT_SECONDS"
           options=()
           if [ "$ALLOW_PARTIAL" = true ]; then
