@@ -60,8 +60,8 @@ Run one capture with `python scripts/harvest_weekly.py --repository-root .`. The
 append-only: a reused capture path fails instead of overwriting bytes. The weekly GitHub Actions
 workflow runs the same command, checks the captured artifacts with `tests/test_committed_data.py`
 and the harvester tests, and commits only `archive/`, `availability/`, and `manifests/` outputs.
-If the first attempt fails, its retry passes `--allow-partial`, which keeps every provider that
-answers and leaves out an ECOS or KOSIS series that fails again.
+Its third and last attempt passes `--allow-partial`, which keeps every provider that answers and
+leaves out an ECOS or KOSIS series that still fails.
 Captures taken after the newest evidence version stay archive-only until the owner admits them
 in a new version (ADRs 0010 and 0013). The weekly capture record has a permanent gap from 2026-07-20 to
 2026-11-02, because every run in that period failed before committing. Files under `archive/` are

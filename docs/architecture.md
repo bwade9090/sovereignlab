@@ -40,19 +40,19 @@ base (`101/DT_1J22003/T/T10`); after KOSIS deleted that table on 2026-12-18, its
 successor (`101/DT_1M25003/T/T10`) took its place, and the two bases are never chained. Everything
 else is metadata-only.
 
-**Weekly capture.** `scripts/harvest_weekly.py` (run by `.github/workflows/weekly-harvest.yml`
-every Monday) fetches the OECD STES availability and content constraints and the three approved
-ECOS/KOSIS series, then writes one manifest per payload and a new availability ledger. Writes are
-append-only: a capture never overwrites an existing path, and file names carry the capture
-timestamp. The first attempt writes nothing unless every request succeeds. If it fails, the
-workflow runs once more after ten minutes with `--allow-partial`: the OECD constraints must
-succeed, but an ECOS or KOSIS series that fails again is left out, so one broken provider does not
-cost the week, and the job then fails to report the gap. A capture can therefore lack a series,
-and an evidence version that admits it lists only the artifacts it has. The workflow commits a
-capture after `tests/test_committed_data.py` and the harvester tests pass, and rebases it onto
-`main` before pushing, so a push made while the run is in progress does not cost the capture. No
-scheduled capture was committed between 2026-07-20 and 2026-11-02; that gap is permanent
-(ADR 0010).
+**Weekly capture.** `scripts/harvest_weekly.py` (run by `.github/workflows/weekly-harvest.yml` every
+Monday) fetches the OECD STES availability and content constraints and the three approved ECOS/KOSIS
+series, then writes one manifest per payload and a new availability ledger. Writes are append-only:
+a capture never overwrites an existing path, and file names carry the capture timestamp. The
+workflow makes up to three attempts, each on a new runner and ten minutes apart
+(`capture-attempt.yml`). The first two write nothing unless every request succeeds. The third runs
+with `--allow-partial`: the OECD constraints must succeed, but an ECOS or KOSIS series that fails
+again is left out, so one broken provider does not cost the week, and the run then fails to report
+the gap. A capture can therefore lack a series, and an evidence version that admits it lists only
+the artifacts it has. The workflow commits a capture after `tests/test_committed_data.py` and the
+harvester tests pass, and rebases it onto `main` before pushing, so a push made while the run is in
+progress does not cost the capture. No scheduled capture was committed between 2026-07-20 and
+2026-11-02; that gap is permanent (ADR 0010).
 
 **Edition-availability ledger.** OECD edition codes such as `202607` name a month, not a release
 instant, so the edition a past cutoff could see has to be proven. Each ledger lists every edition

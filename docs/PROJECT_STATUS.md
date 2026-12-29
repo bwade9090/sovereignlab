@@ -131,16 +131,18 @@ baseline suite, and the bounded tool loop (deferred to v1.1 by ADR 0008).
   (`26ba5ae`), with its real timestamp. The scheduled run of 2026-12-21 failed because KOSIS had
   deleted the CPI table, and the owner-authorized dispatch after the fix (run #26) timed out
   connecting to KOSIS on both attempts. With the owner's authorization, that week's capture was
-  taken from a Claude Code session at 2026-12-21T12:49Z, after the same gate (`36a9ecc`). Git
-  history lists every capture.
+  taken from a Claude Code session at 2026-12-21T12:49Z, after the same gate (`36a9ecc`). The
+  scheduled run of 2026-12-28 (#27) committed OECD and KOSIS without ECOS, which timed out on both
+  attempts (`ab7c4f8`); a session capture on 2026-12-29T14:20Z holds all five series (`b26acce`).
+  Git history lists every capture.
 - **KOSIS CPI:** captures through 2026-12-15 hold the 2020=100 table `DT_1J22003`, ending at
   November 2026; captures from 2026-12-21 hold the 2025=100 table `DT_1M25003` (ADR 0016). The two
   bases are never chained. Admitting the 2025=100 captures needs a new evidence version, a
   snapshot binding, a 2025=100 normalization rule, and a wider `read_snapshot_as_of` contract.
-- **KOSIS from GitHub runners:** connections timed out in the runs of 2026-12-14 and the
-  2026-12-21 dispatch, while this session reached KOSIS. Since 2026-12-21 the retry keeps every
-  provider that answers, so a KOSIS or ECOS outage no longer costs the OECD capture; the series it
-  leaves out stays missing for that week.
+- **ECOS and KOSIS from GitHub runners:** connections timed out in run #23 (KOSIS), #26 (KOSIS),
+  and #27 (ECOS), while a session reached both providers the same day or the next. In #26 and #27
+  a retry on the same runner timed out again, so since 2026-12-29 each attempt gets a new runner.
+  Whether that is enough is not yet known; the first scheduled run to use it is 2027-01-04.
 - **OECD edition rollovers:** edition `202611` was absent at 2026-11-09T09:45Z and available by
   2026-11-10T12:57Z; the 2026-11-16 capture first saw it. Charter §7 calls this first rollover the
   primary live event; its 48-hour cited-note target was missed because nothing watched for it.
@@ -153,12 +155,12 @@ baseline suite, and the bounded tool loop (deferred to v1.1 by ADR 0008).
   capture. Never backfill it, and disclose it wherever capture coverage is described.
 - **Archive-only:** captures newer than the 2026-12-15 ones are not used by the tools or the
   benchmark until the owner admits them in a later evidence version (ADRs 0010 and 0013).
-- **If a scheduled run fails:** the capture step already retries once after ten minutes, so a
-  failure email means either that both attempts failed and nothing was committed, or that the retry
-  committed the capture without an ECOS or KOSIS series. Recover the week before the following
-  Monday under the standing rule in AGENTS.md: diagnose, fix, capture once more through the same
-  gate, and report here. Only a fix that needs a rights decision or a wider scope waits for the
-  owner.
+- **If a scheduled run fails:** three attempts were made, so a failure email means that nothing was
+  committed, that the capture was committed without an ECOS or KOSIS series, or that a capture did
+  not pass its checks. A run that a later attempt rescues succeeds and sends no email. Recover the
+  week before the following Monday under the standing rule in AGENTS.md: diagnose, fix, capture once
+  more through the same gate, and report here. Only a fix that needs a rights decision or a wider
+  scope waits for the owner.
 
 ## Blockers and environment notes
 
